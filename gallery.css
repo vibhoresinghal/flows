@@ -145,3 +145,7 @@ body.flow-open{overflow:hidden}body.flow-open>main{visibility:hidden}#active-flo
 @media(hover:hover){.buckets button[aria-pressed="false"]:hover{background:#eff2ec;color:#345d46}}
 @media(prefers-reduced-motion:no-preference){.buckets button{transition:background .2s,border-color .2s,color .2s}.buckets button:active{transform:scale(.97)}}
 @media(max-width:350px){.buckets button{padding:0 13px 0 11px;font-size:13px}}
+
+/* Breadcrumb: the name leads to the main site, Flows to this library. */
+.identity a{display:flex;align-items:center;min-height:44px;gap:12px;border-radius:6px}
+@media(hover:hover){.identity a:hover{color:var(--accent)}}
