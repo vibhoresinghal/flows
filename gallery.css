@@ -133,11 +133,15 @@ body.flow-open{overflow:hidden}body.flow-open>main{visibility:hidden}#active-flo
  .project .card-bottom{padding-left:8px}
 }
 
-/* Two buckets split the library. */
-.buckets{display:flex;gap:6px;margin-bottom:14px}
-.buckets button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#56665b;font-size:13px;font-weight:600}
-.buckets button span{font-size:11px;font-weight:400;padding:2px 7px;border-radius:6px;background:#eaf0e6;color:#53654f}
-.buckets button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-.buckets button[aria-pressed="true"] span{background:#ffffff26;color:#fff}
-@media(hover:hover){.buckets button[aria-pressed="false"]:hover{border-color:#a7b9a8;color:var(--accent)}}
-@media(max-width:600px){.buckets button{flex:1;padding:0 10px}}
+/* Two buckets split the library: quiet chips, with a soft fill on the open one. */
+.buckets{display:flex;gap:8px;margin-bottom:16px}
+.buckets button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 15px;border:1px solid #dfe4da;border-radius:99px;background:transparent;color:#667069;font-size:14px;font-weight:600;letter-spacing:-.015em}
+.buckets button svg{width:17px;height:17px;opacity:.8}
+.buckets button img{width:26px;height:26px;margin-left:-6px}
+.buckets button span{font-size:12px;font-weight:400;letter-spacing:0;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:left;color:#6e756f}
+.buckets button[aria-pressed="true"]{background:#dfead7;border-color:#dfead7;color:#234331}
+.buckets button[aria-pressed="true"] svg{opacity:1}
+.buckets button[aria-pressed="true"] span{color:#466150}
+@media(hover:hover){.buckets button[aria-pressed="false"]:hover{background:#eff2ec;color:#345d46}}
+@media(prefers-reduced-motion:no-preference){.buckets button{transition:background .2s,border-color .2s,color .2s}.buckets button:active{transform:scale(.97)}}
+@media(max-width:350px){.buckets button{padding:0 13px 0 11px;font-size:13px}}
