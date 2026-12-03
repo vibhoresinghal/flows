@@ -132,3 +132,12 @@ body.flow-open{overflow:hidden}body.flow-open>main{visibility:hidden}#active-flo
  .project .card-info p{-webkit-line-clamp:2}
  .project .card-bottom{padding-left:8px}
 }
+
+/* Two buckets split the library. */
+.buckets{display:flex;gap:6px;margin-bottom:14px}
+.buckets button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#56665b;font-size:13px;font-weight:600}
+.buckets button span{font-size:11px;font-weight:400;padding:2px 7px;border-radius:6px;background:#eaf0e6;color:#53654f}
+.buckets button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.buckets button[aria-pressed="true"] span{background:#ffffff26;color:#fff}
+@media(hover:hover){.buckets button[aria-pressed="false"]:hover{border-color:#a7b9a8;color:var(--accent)}}
+@media(max-width:600px){.buckets button{flex:1;padding:0 10px}}
