@@ -186,8 +186,10 @@
 
 /* Intro copy: balanced lines, one hard pixel drop shadow, calm subtitle. */
 [data-theme="pixel"] .intro-content-below { gap: .875rem; }
+/* Room between the book's base and the heading before the cover opens. */
+[data-theme="pixel"] .stage:is(:not(.expanded), .opening) > .intro-content-below { padding-top: 22px; gap: 14px; }
 [data-theme="pixel"] .intro-question {
-    font-size: 1.75rem; line-height: 1.14; font-weight: 800; letter-spacing: -.012em;
+    font-size: 1.75rem; line-height: 1.22; font-weight: 800; letter-spacing: -.012em;
     text-wrap: balance; max-width: 17ch; margin-inline: auto;
     text-shadow: 0 2px 0 rgba(27, 15, 74, .7);
 }
@@ -199,8 +201,8 @@
     box-shadow: inset 0 -.1em 0 var(--px-lime-dark), 0 2px 0 rgba(27, 15, 74, .7);
 }
 [data-theme="pixel"] .intro-subtitle {
-    font-size: 1rem; line-height: 1.45; font-weight: 500; letter-spacing: -.005em;
-    color: rgba(243, 238, 255, .9); opacity: 1; text-wrap: balance; max-width: 30ch; margin-inline: auto;
+    font-size: 1rem; line-height: 1.5; font-weight: 400; letter-spacing: 0;
+    color: rgba(243, 238, 255, .72); opacity: 1; text-wrap: balance; max-width: 30ch; margin-inline: auto;
 }
 [data-theme="pixel"] #start-btn {
     background: var(--px-lime); color: var(--px-ink) !important;
