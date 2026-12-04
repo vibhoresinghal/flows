@@ -287,172 +287,85 @@
     [data-theme="pixel"] .loader-spinner::before { animation: none; clip-path: inset(0 40% 0 0); }
 }
 
-/* ---------- Answers bento on the final spread (Pixel-fi) ----------
-   Sits on the stepped violet-to-pink sky (outro art, see theme.js). The data is the
-   hero: big ink numbers, a quiet label line with a tiny pixel icon above each,
-   pastel tiles with the theme's ink outline and hard drop. */
+/* ---------- Answers summary on the final spread (Pixel-fi) ----------
+   One hero number set straight on the violet page, then a single paper receipt
+   that runs across the flipbook fold: two rows above it, the rest below, with a
+   perforation at the fold. Only the receipt and the share button are raised
+   objects; colour lives in the small icon chips and data pictures. */
 [data-theme="pixel"] .px-summary { width: 100%; text-align: left; }
-[data-theme="pixel"] .px-summary--top { display: flex; flex-direction: column; margin-top: 18px; }
+[data-theme="pixel"] .px-summary--top { display: flex; flex-direction: column; margin-top: 16px; }
 [data-theme="pixel"] #top-content:has(.px-summary) .carousel-dot:not(.active) { background-color: rgba(255, 255, 255, .45); }
 [data-theme="pixel"] .px-summary-kicker {
-    font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
-    color: rgba(255, 255, 255, .7); text-align: center;
+    font-size: 10px; line-height: 1.3; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: rgba(255, 255, 255, .55); text-align: center;
 }
 [data-theme="pixel"] .px-summary-title {
     font-size: 22px; line-height: 1.15; font-weight: 800; letter-spacing: -.015em; color: #fff;
-    text-align: center; margin: 4px 0 12px; text-shadow: 0 2px 0 rgba(27, 15, 74, .7);
+    text-align: center; margin: 4px 0 0; text-shadow: 0 2px 0 rgba(15, 8, 45, .45);
 }
 [data-theme="pixel"] .px-summary-title mark {
-    color: var(--px-ink); background: var(--px-lime); text-shadow: none; padding: 0 .26em .04em; border-radius: .3em;
-    box-shadow: inset 0 -.1em 0 var(--px-lime-dark), 0 2px 0 rgba(27, 15, 74, .7);
+    color: var(--px-ink); background: #E3F0A6; text-shadow: none; padding: 0 .26em .04em; border-radius: .3em;
+    box-shadow: inset 0 -.1em 0 var(--px-lime-dark), 0 2px 0 rgba(15, 8, 45, .45);
 }
-[data-theme="pixel"] .px-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; width: 100%; }
-[data-theme="pixel"] .px-tile {
-    --tile: #F3EEFF;
-    position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
-    padding: 9px 12px 10px; border-radius: 12px; background: var(--tile);
-    border: 2px solid var(--px-ink); box-shadow: 0 3px 0 var(--px-ink);
-}
-[data-theme="pixel"] .px-tile[data-icon="bag"] { --tile: #E4DBFF; }
-[data-theme="pixel"] .px-tile[data-icon="heart"] { --tile: #FFCBEA; }
-[data-theme="pixel"] .px-tile[data-icon="calendar"] { --tile: #C4F1FF; }
-[data-theme="pixel"] .px-tile[data-icon="cup"] { --tile: #FFE98F; }
-[data-theme="pixel"] .px-tile[data-icon="bolt"] { --tile: #F3EEFF; }
-[data-theme="pixel"] .px-tile--wide { grid-column: 1 / -1; }
-[data-theme="pixel"] .px-tile--hero { --tile: var(--px-lime); padding: 10px 14px 12px; }
 
-/* Label line: small caps, deliberately quiet. */
-[data-theme="pixel"] .px-tile-head { display: flex; align-items: center; min-width: 0; opacity: .62; }
-/* Full-colour pixel icon sitting in front of the answer, sized to the type. */
-[data-theme="pixel"] .px-tile-icon { flex: none; display: grid; width: .9em; height: .9em; margin-right: .22em; }
-[data-theme="pixel"] .px-tile-icon svg { width: 100%; height: 100%; }
-[data-theme="pixel"] .px-tile-label {
-    font-size: 9.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--px-ink);
+/* Hero: the year's headline number. */
+[data-theme="pixel"] .px-hero { display: flex; flex-direction: column; align-items: center; margin-top: 14px; text-align: center; }
+[data-theme="pixel"] .px-hero-label {
+    font-size: 10px; line-height: 1.2; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--px-lime);
+}
+[data-theme="pixel"] .px-hero-value {
+    margin-top: 5px; width: max-content; font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: -.045em;
+    color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 3px 0 rgba(15, 8, 45, .5);
+}
+[data-theme="pixel"] .px-hero-note {
+    margin-top: 9px; padding: 4px 10px 5px; border-radius: 999px; font-size: 11.5px; line-height: 1.15; font-weight: 600;
+    color: rgba(255, 255, 255, .9); background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .2);
+}
+
+/* Receipt: one sheet in two halves that meet exactly at the fold. */
+[data-theme="pixel"] .px-sheet { background: #FBFAFF; border: 2px solid var(--px-ink); text-align: left; }
+[data-theme="pixel"] .px-sheet--top {
+    position: absolute; left: 20px; right: 20px; bottom: 0; border-bottom: 0; border-radius: 14px 14px 0 0;
+}
+[data-theme="pixel"] .px-sheet--bottom {
+    position: relative; border-top: 0; border-radius: 0 0 14px 14px; box-shadow: 0 4px 0 rgba(15, 8, 45, .9);
+}
+/* Dotted rules between rows; a stronger dashed one where the paper folds. */
+[data-theme="pixel"] .px-row {
+    display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px;
+    background: repeating-linear-gradient(90deg, rgba(27, 15, 74, .14) 0 2px, transparent 2px 6px) 12px 0 / calc(100% - 24px) 2px no-repeat;
+}
+[data-theme="pixel"] .px-sheet--top .px-row:first-child { background: none; }
+[data-theme="pixel"] .px-sheet--bottom .px-row:first-child {
+    background-image: repeating-linear-gradient(90deg, rgba(27, 15, 74, .3) 0 5px, transparent 5px 9px);
+}
+[data-theme="pixel"] .px-chip {
+    flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--chip, #E9E2FF);
+}
+[data-theme="pixel"] .px-chip svg { width: 18px; height: 18px; }
+[data-theme="pixel"] .px-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+[data-theme="pixel"] .px-row-label {
+    font-size: 9px; line-height: 1; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgba(27, 15, 74, .5);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* The data: large, tight, ink. Long values are shrunk to fit by experience.js. */
-[data-theme="pixel"] .px-tile-value {
-    display: flex; align-items: center; width: max-content; font-size: 26px; line-height: 1; font-weight: 800; letter-spacing: -.035em; color: var(--px-ink);
+/* Answers: tight ink type. Long values are shrunk to fit by experience.js. */
+[data-theme="pixel"] .px-row-value {
+    width: max-content; font-size: 17px; line-height: 1; font-weight: 800; letter-spacing: -.025em; color: var(--px-ink);
     white-space: nowrap; font-variant-numeric: tabular-nums;
 }
-[data-theme="pixel"] .px-tile--hero .px-tile-value { font-size: 44px; letter-spacing: -.045em; }
-[data-theme="pixel"] .px-tile--hero .px-tile-icon { width: .72em; height: .72em; margin-right: .18em; }
-[data-theme="pixel"] .px-tile--hero { gap: 4px; }
-[data-theme="pixel"] .px-tile-note { font-size: 12px; line-height: 1.2; font-weight: 700; color: rgba(27, 15, 74, .7); }
+/* Data pictures: one 6px block unit, right-aligned in every row. */
+[data-theme="pixel"] .px-viz { flex: none; display: grid; grid-template-columns: repeat(var(--cols, 12), 6px); gap: 2px; align-items: end; }
+[data-theme="pixel"] .px-viz i { display: block; width: 6px; height: 6px; }
+[data-theme="pixel"] .px-viz-months i.on { height: 12px; }
 
-/* Bottom page: tiles from the top edge, caption and share button at the bottom. */
+/* Bottom page: the receipt continues from the fold; caption and share button at the bottom. */
 [data-theme="pixel"] .illustration-placeholder > div:has(> .px-summary) { height: 100%; }
 [data-theme="pixel"] .outro-content.px-summary {
-    padding: 8px 20px 22px !important; justify-content: flex-start; align-items: stretch;
+    padding: 0 20px 22px !important; justify-content: flex-start; align-items: stretch;
 }
 [data-theme="pixel"] .px-summary--bottom .outro-message {
-    margin: auto 0 12px; text-align: center; font-size: 13px; line-height: 1.4; font-weight: 700;
-    color: rgba(255, 255, 255, .85); text-shadow: 0 1px 0 rgba(27, 15, 74, .5); text-wrap: balance;
-}
-
-/* ---------- Pixel flipbook: stepped corners, flat bevels, hard page stack ----------
-   Every face is square-cornered and clipped to a two-step pixel corner (6px cells).
-   Clip paths sit on the faces only, never on the 3D containers, so the flip keeps
-   its depth. */
-[data-theme="pixel"] {
-    --card-radius: 0px;
-    --px-s: 6px;
-    --px-corners-top: polygon(0 100%, 0 calc(var(--px-s) * 2), var(--px-s) calc(var(--px-s) * 2), var(--px-s) var(--px-s),
-        calc(var(--px-s) * 2) var(--px-s), calc(var(--px-s) * 2) 0, calc(100% - var(--px-s) * 2) 0,
-        calc(100% - var(--px-s) * 2) var(--px-s), calc(100% - var(--px-s)) var(--px-s), calc(100% - var(--px-s)) calc(var(--px-s) * 2),
-        100% calc(var(--px-s) * 2), 100% 100%);
-    --px-corners-bottom: polygon(0 0, 100% 0, 100% calc(100% - var(--px-s) * 2), calc(100% - var(--px-s)) calc(100% - var(--px-s) * 2),
-        calc(100% - var(--px-s)) calc(100% - var(--px-s)), calc(100% - var(--px-s) * 2) calc(100% - var(--px-s)),
-        calc(100% - var(--px-s) * 2) 100%, calc(var(--px-s) * 2) 100%, calc(var(--px-s) * 2) calc(100% - var(--px-s)),
-        var(--px-s) calc(100% - var(--px-s)), var(--px-s) calc(100% - var(--px-s) * 2), 0 calc(100% - var(--px-s) * 2));
-    --px-corners-all: polygon(0 calc(var(--px-s) * 2), var(--px-s) calc(var(--px-s) * 2), var(--px-s) var(--px-s),
-        calc(var(--px-s) * 2) var(--px-s), calc(var(--px-s) * 2) 0, calc(100% - var(--px-s) * 2) 0,
-        calc(100% - var(--px-s) * 2) var(--px-s), calc(100% - var(--px-s)) var(--px-s), calc(100% - var(--px-s)) calc(var(--px-s) * 2),
-        100% calc(var(--px-s) * 2), 100% calc(100% - var(--px-s) * 2), calc(100% - var(--px-s)) calc(100% - var(--px-s) * 2),
-        calc(100% - var(--px-s)) calc(100% - var(--px-s)), calc(100% - var(--px-s) * 2) calc(100% - var(--px-s)),
-        calc(100% - var(--px-s) * 2) 100%, calc(var(--px-s) * 2) 100%, calc(var(--px-s) * 2) calc(100% - var(--px-s)),
-        var(--px-s) calc(100% - var(--px-s)), var(--px-s) calc(100% - var(--px-s) * 2), 0 calc(100% - var(--px-s) * 2));
-}
-[data-theme="pixel"] .top-half,
-[data-theme="pixel"] .card-back,
-[data-theme="pixel"] .intro-back { clip-path: var(--px-corners-top); border-radius: 0; }
-[data-theme="pixel"] .bottom-half .content-container { clip-path: var(--px-corners-bottom); border-radius: 0; }
-/* The cover's rings poke above its edge, so only the art layer is clipped; the
-   cover itself goes transparent and square. */
-[data-theme="pixel"] .cover-content { background: transparent !important; border-radius: 0; box-shadow: none; }
-[data-theme="pixel"] .intro-cover-mask {
-    clip-path: var(--px-corners-all); border-radius: 0;
-    box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35), inset 0 -4px 0 rgba(27, 15, 74, .2);
-}
-[data-theme="pixel"] .illustration-placeholder { border-radius: 0 !important; }
-[data-theme="pixel"] .intro-cover { border-radius: 0; box-shadow: none; }
-/* Flat pixel bevels instead of soft blurred shadows: a light top edge on upper
-   pages, a darker bottom edge on lower pages. */
-[data-theme="pixel"] .top-half,
-[data-theme="pixel"] #top-content { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .55); }
-[data-theme="pixel"] .bottom-half .content-container { box-shadow: inset 0 -4px 0 rgba(27, 15, 74, .12); }
-/* The pages stacked underneath: two hard-edged layers, no blur. */
-[data-theme="pixel"] .notepad::after {
-    border-radius: 0; clip-path: var(--px-corners-bottom); box-shadow: inset 0 -6px 0 #A98BFF;
-    background: #C9B8FF;
-}
-/* Pixel binding rings in place of the smooth ones. */
-[data-theme="pixel"] .flipbook-ring { background: url("assets/themes/pixel/rings.svg") center / 100% 100% no-repeat; }
-[data-theme="pixel"] .flipbook-ring img { visibility: hidden; }
-
-/* Pixel burst from a correct answer (theme.js burst()). Above the "Spot on!" overlay. */
-.px-burst { position: fixed; inset: 0; pointer-events: none; z-index: 2100; }
-.px-burst i { position: absolute; box-shadow: 0 2px 0 rgba(27, 15, 74, .35); }
-
-/* ---------- Landing page under the flipbook (Pixel-fi) ----------
-   Feature cards become pastel pixel tiles like the answers bento: flat palette
-   colour, ink outline and hard drop, white chunky buttons. Promo cards stay dark
-   with a lilac outline and a hard shadow. */
-[data-theme="pixel"] #landing-page h3 { text-shadow: 0 2px 0 rgba(27, 15, 74, .7); letter-spacing: -.015em; }
-[data-theme="pixel"] #landing-page .feature-card {
-    --fc: #F3EEFF;
-    background: var(--fc) !important; border: 2px solid var(--px-ink); box-shadow: 0 4px 0 var(--px-ink);
-    border-radius: 14px;
-}
-[data-theme="pixel"] #landing-page .feature-card:nth-child(1) { --fc: #FFE98F; }
-[data-theme="pixel"] #landing-page .feature-card:nth-child(2) { --fc: #C4F1FF; }
-[data-theme="pixel"] #landing-page .feature-card:nth-child(3) { --fc: #E9FBB0; }
-[data-theme="pixel"] #landing-page .feature-card:nth-child(4) { --fc: #FFCBEA; }
-[data-theme="pixel"] #landing-page .feature-card:nth-child(5) { --fc: #E4DBFF; }
-[data-theme="pixel"] #landing-page .feature-card:nth-child(6) { --fc: #BDEFFF; }
-[data-theme="pixel"] #landing-page .feature-card::before,
-[data-theme="pixel"] #landing-page .promo-card::before { display: none; }
-[data-theme="pixel"] #landing-page .feature-card h4 { color: var(--px-ink); font-weight: 800; letter-spacing: -.015em; }
-[data-theme="pixel"] #landing-page .feature-card p { color: rgba(27, 15, 74, .68); }
-[data-theme="pixel"] #landing-page .feature-card button {
-    background: #fff !important; color: var(--px-ink) !important; font-weight: 800;
-    border: 2px solid var(--px-ink) !important; border-radius: 10px; box-shadow: 0 3px 0 var(--px-ink);
-    transition: transform .12s, box-shadow .12s;
-}
-[data-theme="pixel"] #landing-page .feature-card button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--px-ink); }
-[data-theme="pixel"] #landing-page .feature-card button.pointer-events-none { background: rgba(255, 255, 255, .55) !important; box-shadow: none; }
-[data-theme="pixel"] #landing-page .promo-card {
-    background: #2A1680 !important; border: 2px solid #A98BFF; box-shadow: 0 4px 0 #120A2E; border-radius: 14px;
-}
-/* "Coming soon": the original nudges its icon and text with fixed offsets inside a
-   fixed-height box; lay them out as one centred row that never wraps. */
-[data-theme="pixel"] #landing-page .feature-card button.pointer-events-none {
-    display: flex; align-items: center; justify-content: center; gap: 5px; height: auto !important;
-    white-space: nowrap; font-size: clamp(11px, 3.4vw, 13px); letter-spacing: -.01em; padding-inline: 4px; gap: 4px;
-}
-[data-theme="pixel"] #landing-page .feature-card button.pointer-events-none span {
-    position: static; top: auto; margin: 0; line-height: 1;
-}
-[data-theme="pixel"] #landing-page .feature-card button.pointer-events-none .material-symbols-rounded { font-size: 14px; }
-
-/* Promo icons: pixel bag and shield in the theme palette instead of the gold originals. */
-[data-theme="pixel"] #landing-page .promo-card img[src$="shopping.svg"] {
-    content: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="4" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="5" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="6" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="7" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="1" width="1" height="1" fill="%231B0F4A"/><rect x="8" y="1" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="2" width="1" height="1" fill="%231B0F4A"/><rect x="8" y="2" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="4" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="5" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="6" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="7" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="8" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="9" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="10" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="4" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="4" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="4" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="5" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="5" width="1" height="1" fill="%23FFFFFF"/><rect x="4" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="5" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="6" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="6" width="1" height="1" fill="%23FFFFFF"/><rect x="4" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="6" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="7" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="4" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="7" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="8" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="4" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="8" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="9" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="3" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="4" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="5" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="6" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="7" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="8" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="9" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="10" y="9" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="4" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="5" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="6" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="7" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="8" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="9" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="10" y="10" width="1" height="1" fill="%231B0F4A"/></svg>');
-    image-rendering: pixelated;
-}
-[data-theme="pixel"] #landing-page .promo-card img[src$="security.svg"] {
-    content: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="1" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="4" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="5" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="6" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="7" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="8" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="9" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="10" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="1" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="1" width="1" height="1" fill="%23A98BFF"/><rect x="3" y="1" width="1" height="1" fill="%23A98BFF"/><rect x="4" y="1" width="1" height="1" fill="%23A98BFF"/><rect x="5" y="1" width="1" height="1" fill="%23A98BFF"/><rect x="6" y="1" width="1" height="1" fill="%23A98BFF"/><rect x="7" y="1" width="1" height="1" fill="%23A98BFF"/><rect x="8" y="1" width="1" height="1" fill="%23A98BFF"/><rect x="9" y="1" width="1" height="1" fill="%236B44F2"/><rect x="10" y="1" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="2" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="2" width="1" height="1" fill="%23FFFFFF"/><rect x="3" y="2" width="1" height="1" fill="%23A98BFF"/><rect x="4" y="2" width="1" height="1" fill="%23A98BFF"/><rect x="5" y="2" width="1" height="1" fill="%23A98BFF"/><rect x="6" y="2" width="1" height="1" fill="%23A98BFF"/><rect x="7" y="2" width="1" height="1" fill="%23A98BFF"/><rect x="8" y="2" width="1" height="1" fill="%23A98BFF"/><rect x="9" y="2" width="1" height="1" fill="%236B44F2"/><rect x="10" y="2" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="3" width="1" height="1" fill="%23FFFFFF"/><rect x="3" y="3" width="1" height="1" fill="%23A98BFF"/><rect x="4" y="3" width="1" height="1" fill="%23A98BFF"/><rect x="5" y="3" width="1" height="1" fill="%23A98BFF"/><rect x="6" y="3" width="1" height="1" fill="%23A98BFF"/><rect x="7" y="3" width="1" height="1" fill="%23A98BFF"/><rect x="8" y="3" width="1" height="1" fill="%23A98BFF"/><rect x="9" y="3" width="1" height="1" fill="%236B44F2"/><rect x="10" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="4" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="4" width="1" height="1" fill="%23A98BFF"/><rect x="3" y="4" width="1" height="1" fill="%23A98BFF"/><rect x="4" y="4" width="1" height="1" fill="%23A98BFF"/><rect x="5" y="4" width="1" height="1" fill="%23A98BFF"/><rect x="6" y="4" width="1" height="1" fill="%23A98BFF"/><rect x="7" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="4" width="1" height="1" fill="%236B44F2"/><rect x="10" y="4" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="5" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="5" width="1" height="1" fill="%23A98BFF"/><rect x="3" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="4" y="5" width="1" height="1" fill="%23A98BFF"/><rect x="5" y="5" width="1" height="1" fill="%23A98BFF"/><rect x="6" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="5" width="1" height="1" fill="%23A98BFF"/><rect x="9" y="5" width="1" height="1" fill="%236B44F2"/><rect x="10" y="5" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="6" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="6" width="1" height="1" fill="%23A98BFF"/><rect x="3" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="4" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="6" width="1" height="1" fill="%23A98BFF"/><rect x="6" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="6" width="1" height="1" fill="%23A98BFF"/><rect x="8" y="6" width="1" height="1" fill="%23A98BFF"/><rect x="9" y="6" width="1" height="1" fill="%236B44F2"/><rect x="10" y="6" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="7" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="7" width="1" height="1" fill="%23A98BFF"/><rect x="4" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="7" width="1" height="1" fill="%23A98BFF"/><rect x="7" y="7" width="1" height="1" fill="%23A98BFF"/><rect x="8" y="7" width="1" height="1" fill="%236B44F2"/><rect x="9" y="7" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="8" width="1" height="1" fill="%231B0F4A"/><rect x="4" y="8" width="1" height="1" fill="%23A98BFF"/><rect x="5" y="8" width="1" height="1" fill="%23A98BFF"/><rect x="6" y="8" width="1" height="1" fill="%23A98BFF"/><rect x="7" y="8" width="1" height="1" fill="%236B44F2"/><rect x="8" y="8" width="1" height="1" fill="%231B0F4A"/><rect x="4" y="9" width="1" height="1" fill="%231B0F4A"/><rect x="5" y="9" width="1" height="1" fill="%23A98BFF"/><rect x="6" y="9" width="1" height="1" fill="%236B44F2"/><rect x="7" y="9" width="1" height="1" fill="%231B0F4A"/><rect x="5" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="6" y="10" width="1" height="1" fill="%231B0F4A"/></svg>');
-    image-rendering: pixelated;
+    margin: auto 0 12px; text-align: center; font-size: 13px; line-height: 1.4; font-weight: 600;
+    color: rgba(255, 255, 255, .7); text-wrap: balance;
 }
 /* Sit the pixel promo icons on a pale chip so their ink outlines read on the dark card. */
 [data-theme="pixel"] #landing-page .promo-card img[src$="shopping.svg"],
@@ -460,39 +373,3 @@
     width: 44px; height: 44px; padding: 7px; box-sizing: border-box; border-radius: 10px;
     background: #F3EEFF; border: 2px solid #A98BFF; box-shadow: 0 3px 0 #120A2E;
 }
-
-/* Bento polish: a pixel bevel on every tile, and small data pictures. */
-[data-theme="pixel"] .px-tile { box-shadow: 0 3px 0 var(--px-ink), inset 0 3px 0 rgba(255, 255, 255, .5); }
-[data-theme="pixel"] .px-viz { display: grid; gap: 2px; }
-[data-theme="pixel"] .px-viz i { display: block; width: 7px; height: 7px; }
-/* Year strip: twelve months, the answer lit in ink with a lime cap. */
-[data-theme="pixel"] .px-viz-months { grid-template-columns: repeat(12, 7px); margin-top: 1px; }
-[data-theme="pixel"] .px-viz-months i { background: rgba(27, 15, 74, .14); }
-[data-theme="pixel"] .px-viz-months { align-items: end; }
-[data-theme="pixel"] .px-viz-months i.on { background: var(--px-ink); height: 12px; }
-/* Streak: one block per day on the right of the wide tile. */
-[data-theme="pixel"] .px-tile:has(.px-viz-streak) { padding-right: 150px; }
-[data-theme="pixel"] .px-viz-streak {
-    position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
-    grid-template-columns: repeat(14, 7px);
-}
-[data-theme="pixel"] .px-viz-streak i { box-shadow: inset 0 -2px 0 rgba(27, 15, 74, .18); }
-
-/* Values sit right under their labels in every tile, so a row of tiles lines up. */
-[data-theme="pixel"] .px-bento .px-tile:not(.px-tile--hero) { justify-content: flex-start; }
-[data-theme="pixel"] .px-viz-cups { grid-template-columns: repeat(12, 7px); margin-top: 1px; }
-[data-theme="pixel"] .px-viz-cups i { box-shadow: inset 0 -2px 0 rgba(27, 15, 74, .2); }
-
-/* ---------- Calmer bento ----------
-   One off-white for every tile (colour lives in the icons and data pictures), a soft
-   lime wash on the main tile, a softer title pill, quieter shadows and no bevel. */
-[data-theme="pixel"] .px-bento .px-tile,
-[data-theme="pixel"] .px-bento .px-tile[data-icon] { --tile: #FAF8FF; box-shadow: 0 3px 0 rgba(27, 15, 74, .9); }
-[data-theme="pixel"] .px-bento .px-tile.px-tile--hero[data-icon] { --tile: #EEF5CF; }
-[data-theme="pixel"] .px-tile--hero::after { opacity: .45; }
-[data-theme="pixel"] .px-summary-kicker { color: rgba(255, 255, 255, .6); }
-[data-theme="pixel"] .px-summary-title { text-shadow: 0 2px 0 rgba(15, 8, 45, .45); }
-[data-theme="pixel"] .px-summary-title mark { background: #E3F0A6; box-shadow: 0 2px 0 rgba(15, 8, 45, .45); }
-[data-theme="pixel"] .px-viz-months i { background: rgba(27, 15, 74, .1); }
-[data-theme="pixel"] .px-viz i { box-shadow: none; }
-[data-theme="pixel"] .px-summary--bottom .outro-message { color: rgba(255, 255, 255, .7); text-shadow: none; font-weight: 600; }
