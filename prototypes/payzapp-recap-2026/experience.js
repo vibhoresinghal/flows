@@ -632,9 +632,8 @@ function tweenPageColor(color) {
 }
 
 // ---------- Answers summary (themes with RecapTheme.summary, e.g. Pixel-fi) ----------
-// The final spread shows every correct answer: the first as a hero number on the top
-// page, the rest as rows of one paper receipt that runs across the fold (two rows
-// above it, the others below).
+// The final spread becomes a bento of every correct answer: three tiles on the top
+// page, three on the bottom page, split so the fold falls between rows.
 const SUMMARY_TILES = {
     'assets/illustration1.png': { label: 'Cash moved', platform: 'Moved on PayZapp', icon: 'cash' },
     'assets/illustration2.png': { label: 'Top shop', platform: 'Top shop', icon: 'bag' },
@@ -678,112 +677,112 @@ function summaryTiles() {
     });
 }
 
-// Small pixel data pictures beside some answers: a 12-month strip with the answer
-// lit, a row of chai blocks (about 5 cups each), and one block per day of the streak
-// (capped). Returned as plain data so the page and the share card draw the same thing.
+// Small pixel data pictures inside some tiles: a 12-month strip with the answer lit,
+// a row of chai blocks (about 5 cups each), and one block per day of the streak (capped).
 const SUMMARY_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const SUMMARY_CHIPS = { cash: '#E6F3C0', bag: '#E9E2FF', heart: '#FFDDEE', calendar: '#D9F3FF', cup: '#FFEFC2', bolt: '#FFE4D6' };
-function summaryVizData(t) {
+function summaryViz(t) {
     if (t.icon === 'calendar') {
         const at = SUMMARY_MONTHS.indexOf(String(t.value).trim().slice(0, 3).toLowerCase());
         if (at < 0) return null;
-        return { kind: 'months', cols: 12, cells: SUMMARY_MONTHS.map((m, i) => (i === at ? { color: '#1B0F4A', tall: true } : { color: 'rgba(27,15,74,.12)' })) };
+        const strip = document.createElement('div');
+        strip.className = 'px-viz px-viz-months';
+        strip.setAttribute('aria-hidden', 'true');
+        SUMMARY_MONTHS.forEach((m, i) => {
+            const cell = document.createElement('i');
+            if (i === at) cell.className = 'on';
+            strip.appendChild(cell);
+        });
+        return strip;
     }
     if (t.icon === 'cup') {
         const cups = parseInt(String(t.value).replace(/[^\d]/g, ''), 10);
         if (!cups) return null;
+        const strip = document.createElement('div');
+        strip.className = 'px-viz px-viz-cups';
+        strip.setAttribute('aria-hidden', 'true');
         // A single row of at most 12 blocks; each stands for 5 cups, or more on big years.
         const perBlock = Math.max(5, Math.ceil(cups / 12));
         const blocks = Math.max(1, Math.min(12, Math.round(cups / perBlock)));
-        return { kind: 'cups', cols: blocks, cells: Array.from({ length: blocks }, (_, i) => ({ color: i % 2 ? '#D2A27E' : '#B98560' })) };
+        for (let i = 0; i < blocks; i++) {
+            const cell = document.createElement('i');
+            cell.style.background = i % 2 ? '#D2A27E' : '#B98560';
+            strip.appendChild(cell);
+        }
+        return strip;
     }
     if (t.icon === 'bolt') {
         const days = parseInt(String(t.value).replace(/[^\d]/g, ''), 10);
         if (!days) return null;
+        const grid = document.createElement('div');
+        grid.className = 'px-viz px-viz-streak';
+        grid.setAttribute('aria-hidden', 'true');
         const shown = Math.min(days, 42);
-        // Warm up along the streak: yellow, then orange, then red at the newest days.
-        return { kind: 'streak', cols: Math.min(14, shown), cells: Array.from({ length: shown }, (_, i) => {
+        for (let i = 0; i < shown; i++) {
+            const cell = document.createElement('i');
+            // Warm up along the streak: yellow, then orange, then red at the newest days.
             const f = i / Math.max(1, shown - 1);
-            return { color: f < 0.45 ? '#F2D27A' : f < 0.8 ? '#E9A066' : '#D9675E' };
-        }) };
+            cell.style.background = f < 0.45 ? '#F2D27A' : f < 0.8 ? '#E9A066' : '#D9675E';
+            grid.appendChild(cell);
+        }
+        return grid;
     }
     return null;
 }
-function summaryViz(t) {
-    const data = summaryVizData(t);
-    if (!data) return null;
-    const viz = document.createElement('div');
-    viz.className = `px-viz px-viz-${data.kind}`;
-    viz.style.setProperty('--cols', data.cols);
-    viz.setAttribute('aria-hidden', 'true');
-    data.cells.forEach(c => {
-        const cell = document.createElement('i');
-        cell.style.background = c.color;
-        if (c.tall) cell.className = 'on';
-        viz.appendChild(cell);
-    });
-    return viz;
-}
 
-const summaryEl = (tag, className, text) => {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-};
-
-// The headline answer, set straight on the page: label, big number, a note pill.
-function summaryHero(t, { animate = true } = {}) {
-    const hero = summaryEl('div', 'px-hero');
-    const value = summaryEl('strong', 'px-hero-value');
-    const text = summaryEl('span', 'px-stat-text', t.value);
-    value.appendChild(text);
-    hero.append(summaryEl('span', 'px-hero-label', t.label), value);
-    if (t.note) hero.appendChild(summaryEl('span', 'px-hero-note', t.note));
-    if (animate && !reducedMotion) gsap.from(hero.children, { opacity: 0, y: 10, duration: 0.3, stagger: 0.08, delay: 0.3, ease: 'steps(4)' });
-    requestAnimationFrame(() => {
-        fitSummaryValue(value, hero);
-        if (animate && !reducedMotion) rollSummaryValue(text, 0.35);
-    });
-    return hero;
-}
-
-// One half of the paper receipt. `half` is 'top' (above the flipbook fold) or 'bottom'.
-// Each row: icon chip, quiet label over the answer, and an optional data picture.
-function summarySheet(tiles, half, { animate = true } = {}) {
-    const sheet = summaryEl('div', `px-sheet px-sheet--${half}`);
-    tiles.forEach(t => {
-        const row = summaryEl('div', 'px-row');
-        row.dataset.icon = t.icon;
-        const chip = summaryEl('span', 'px-chip');
-        chip.style.setProperty('--chip', SUMMARY_CHIPS[t.icon] || SUMMARY_CHIPS.bag);
-        chip.innerHTML = summaryIcon(t.icon);
-        const body = summaryEl('div', 'px-row-body');
-        const value = summaryEl('strong', 'px-row-value');
-        value.appendChild(summaryEl('span', 'px-stat-text', t.value));
-        body.append(summaryEl('span', 'px-row-label', t.label), value);
-        row.append(chip, body);
+function summaryGrid(tiles, heroFirst, { animate = true } = {}) {
+    const grid = document.createElement('div');
+    grid.className = 'px-bento';
+    tiles.forEach((t, i) => {
+        const rest = heroFirst ? tiles.length - 1 : tiles.length;
+        const wide = (heroFirst && i === 0) || (rest % 2 === 1 && i === tiles.length - 1);
+        const tile = document.createElement('div');
+        tile.className = `px-tile${wide ? ' px-tile--wide' : ''}${heroFirst && i === 0 ? ' px-tile--hero' : ''}`;
+        tile.dataset.icon = t.icon;
+        const head = document.createElement('div');
+        head.className = 'px-tile-head';
+        const label = document.createElement('span');
+        label.className = 'px-tile-label';
+        label.textContent = t.label;
+        head.appendChild(label);
+        const value = document.createElement('strong');
+        value.className = 'px-tile-value';
+        const icon = document.createElement('span');
+        icon.className = 'px-tile-icon';
+        icon.innerHTML = summaryIcon(t.icon);
+        const text = document.createElement('span');
+        text.className = 'px-tile-text';
+        text.textContent = t.value;
+        value.append(icon, text);
+        tile.append(head, value);
+        if (t.note) {
+            const note = document.createElement('span');
+            note.className = 'px-tile-note';
+            note.textContent = t.note;
+            tile.appendChild(note);
+        }
         const viz = summaryViz(t);
-        if (viz) row.appendChild(viz);
-        sheet.appendChild(row);
+        if (viz) tile.appendChild(viz);
+        grid.appendChild(tile);
     });
-    const delay = half === 'top' ? 0.6 : 0.5;
+    const delay = heroFirst ? 0.35 : 0.5;
     if (animate && !reducedMotion) {
-        gsap.from(sheet.children, { opacity: 0, x: -8, duration: 0.28, stagger: 0.1, delay, ease: 'steps(4)' });
+        gsap.from(grid.children, { opacity: 0, y: 12, duration: 0.32, stagger: 0.1, delay, ease: 'steps(4)' });
     }
-    // Once laid out, shrink any answer that would overflow its row (long names), then
-    // roll each in: numbers count up in steps, words type in letter by letter.
+    // Once laid out, shrink any value that would overflow its tile (long names), then
+    // roll each value in: numbers count up in steps, words type in letter by letter.
     requestAnimationFrame(() => {
-        sheet.querySelectorAll('.px-row').forEach((row, i) => {
-            const value = row.querySelector('.px-row-value');
-            fitSummaryValue(value, row.querySelector('.px-row-body'));
-            if (!animate || reducedMotion) return;
-            rollSummaryValue(value.querySelector('.px-stat-text'), delay + i * 0.1);
-            const viz = row.querySelector('.px-viz');
-            if (viz) gsap.from(viz.children, { opacity: 0, duration: 0.01, stagger: 0.03, delay: delay + i * 0.1 + 0.25 });
+        grid.querySelectorAll('.px-tile-value').forEach((el, i) => {
+            fitSummaryValue(el);
+            if (animate && !reducedMotion) rollSummaryValue(el.querySelector('.px-tile-text'), delay + i * 0.1);
         });
+        if (animate && !reducedMotion) {
+            grid.querySelectorAll('.px-viz').forEach(viz => {
+                const index = [...grid.children].indexOf(viz.closest('.px-tile'));
+                gsap.from(viz.children, { opacity: 0, duration: 0.01, stagger: 0.035, delay: delay + index * 0.1 + 0.25 });
+            });
+        }
     });
-    return sheet;
+    return grid;
 }
 
 function rollSummaryValue(el, delay) {
@@ -816,12 +815,12 @@ function rollSummaryValue(el, delay) {
     }
 }
 
-// Shrinks a value's type until it fits the width of `box` (its column).
-function fitSummaryValue(el, box) {
-    if (!el || !box) return;
-    const room = box.clientWidth;
+function fitSummaryValue(el) {
+    const tile = el.closest('.px-tile');
+    const pad = getComputedStyle(tile);
+    const room = tile.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
     let size = parseFloat(getComputedStyle(el).fontSize);
-    while (size > 13 && el.scrollWidth > room) {
+    while (size > 15 && el.scrollWidth > room) {
         size -= 1;
         el.style.fontSize = `${size}px`;
     }
@@ -829,12 +828,16 @@ function fitSummaryValue(el, box) {
 
 function fillSummaryTop(container) {
     RecapTheme.sound('finale');
-    const kicker = summaryEl('p', 'px-summary-kicker', 'Every answer, all correct');
-    const title = summaryEl('h2', 'px-summary-title');
-    title.append('Your 2026, ', summaryEl('mark', '', 'rewound'));
-    const tiles = summaryTiles();
+    const kicker = document.createElement('p');
+    kicker.className = 'px-summary-kicker';
+    kicker.textContent = 'Every answer, all correct';
+    const title = document.createElement('h2');
+    title.className = 'px-summary-title';
+    const pill = document.createElement('mark');
+    pill.textContent = 'rewound';
+    title.append('Your 2026, ', pill);
     container.className = 'outro-top-content px-summary px-summary--top';
-    container.replaceChildren(kicker, title, summaryHero(tiles[0]), summarySheet(tiles.slice(1, 3), 'top'));
+    container.replaceChildren(kicker, title, summaryGrid(summaryTiles().slice(0, 3), true));
 }
 
 function fillSummaryBottom(outroTemplateClone) {
@@ -843,9 +846,9 @@ function fillSummaryBottom(outroTemplateClone) {
     content.classList.add('px-summary', 'px-summary--bottom');
     const message = content.querySelector('.outro-message');
     const tiles = summaryTiles();
-    const count = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][tiles.length] || tiles.length;
+    const count = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][tiles.length] || String(tiles.length);
     if (message) message.textContent = `${count} answers, one great year. Show the squad.`;
-    content.prepend(summarySheet(tiles.slice(3, 6), 'bottom'));
+    content.prepend(summaryGrid(tiles.slice(3, 6), false));
 }
 
 // Trivia is plain text; an optional `triviaHighlight` phrase gets its own span
@@ -4110,8 +4113,9 @@ async function generateQuestionShareImage() {
 }
 
 // Generate outro share image with payment personality
-// Pixel-fi share card: the whole answers summary on one 360x640 card, drawn straight
+// Pixel-fi share card: the whole answers bento on one 360x640 card, drawn straight
 // onto a canvas (html2canvas mis-places tight text metrics), so every pixel is exact.
+const SUMMARY_TILE_COLORS = { cash: '#CDF34B', bag: '#FFFFFF', heart: '#FFD6EC', calendar: '#CDEFFF', cup: '#FFEDA6', bolt: '#FFFFFF' };
 
 async function generateSummaryShareImage() {
     const W = 360, H = 640, S = 2, INK = '#1B0F4A';
@@ -4122,15 +4126,19 @@ async function generateSummaryShareImage() {
     const font = (weight, size) => `${weight} ${size}px Inter, sans-serif`;
     await document.fonts.load(font(800, 20));
     await document.fonts.load(font(700, 12));
-    await document.fonts.load(font(600, 12));
 
-    // Stepped violet-to-pink sky with soft big pixels in the corners.
-    const sky = ['#2C2470', '#2F2676', '#32287C', '#352A81', '#382D86', '#3B2F8A', '#40328E', '#453491', '#4A3693', '#4E3794'];
+    // Dark stage with the pale-lilac page on it, like the flow itself.
+    const sky = ['#1E1458', '#21165E', '#241864', '#271A6A', '#2A1C70', '#2D1E75', '#30207A', '#33227F', '#362484', '#392688'];
     sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * H / 10, W, H / 10 + 1); });
-    [[0, 0, .16], [1, 0, .1], [0, 1, .1], [8, 0, .16], [7, 0, .1], [8, 1, .1], [0, 15, .1], [8, 15, .1], [8, 14, .07]].forEach(([x, y, a]) => {
-        ctx.fillStyle = `rgba(255,255,255,${a})`;
-        ctx.fillRect(x * 40, y * 40, 40, 40);
-    });
+    const paper = ['#F8F4FF', '#F4EEFF', '#F0E8FF', '#ECE2FF', '#E8DDFF', '#E4D7FF', '#E0D2FF', '#DDCDFF'];
+    const PX = 10, PY = 84, PW = W - PX * 2, PH = H - PY - 42;
+    ctx.fillStyle = '#A98BFF'; ctx.fillRect(PX + 8, PY + PH, PW - 16, 6);
+    paper.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(PX, PY + i * PH / paper.length, PW, PH / paper.length + 1); });
+    // Stepped pixel corners.
+    ctx.fillStyle = sky[1];
+    [[0, 0, 8, 4], [0, 4, 4, 4], [PW - 8, 0, 8, 4], [PW - 4, 4, 4, 4]].forEach(([x, y, w, h]) => ctx.fillRect(PX + x, PY + y, w, h));
+    ctx.fillStyle = sky[9];
+    [[0, PH - 4, 8, 4], [0, PH - 8, 4, 4], [PW - 8, PH - 4, 8, 4], [PW - 4, PH - 8, 4, 4]].forEach(([x, y, w, h]) => ctx.fillRect(PX + x, PY + y, w, h + 6));
 
     // Pixel wordmark.
     const mark = new Image();
@@ -4153,25 +4161,25 @@ async function generateSummaryShareImage() {
     };
     const measure = (str, weight, size) => { ctx.font = font(weight, size); return ctx.measureText(str).width; };
 
-    text('EVERY ANSWER, ALL CORRECT', W / 2, 98, { size: 10.5, color: 'rgba(255,255,255,.72)', align: 'center', spacing: 1 });
+    text('EVERY ANSWER, ALL CORRECT', W / 2, 112, { size: 10.5, color: 'rgba(27,15,74,.55)', align: 'center', spacing: 1 });
 
     // Title with the lime "rewound" pill.
     const lead = `${userFirstName ? `${userFirstName}'s` : 'Your'} 2026, `;
     const leadW = measure(lead, 800, 24), word = 'rewound', wordW = measure(word, 800, 24);
     const pillPadX = 7, total = leadW + wordW + pillPadX * 2;
     let tx = (W - total) / 2;
-    const ty = 132;
-    text(lead, tx, ty + 2, { size: 24, color: 'rgba(27,15,74,.7)' });
-    text(lead, tx, ty, { size: 24, color: '#FFFFFF' });
+    const ty = 144;
+    text(lead, tx, ty, { size: 24 });
     const px0 = tx + leadW;
-    ctx.fillStyle = 'rgba(27,15,74,.7)';
+    ctx.fillStyle = '#A6D61F';
     ctx.beginPath(); ctx.roundRect(px0, ty - 22 + 2, wordW + pillPadX * 2, 30, 8); ctx.fill();
-    ctx.fillStyle = '#E3F0A6';
+    ctx.fillStyle = '#CDF34B';
     ctx.beginPath(); ctx.roundRect(px0, ty - 22, wordW + pillPadX * 2, 30, 8); ctx.fill();
     text(word, px0 + pillPadX, ty, { size: 24 });
 
-    // Hero answer, then the receipt: the same layout as the final spread.
+    // Bento.
     const tiles = summaryTiles();
+    const pad = 22, gap = 9, colW = (W - pad * 2 - gap) / 2;
     const drawIcon = (name, x, y, size) => {
         const rows = SUMMARY_ICONS[name] || SUMMARY_ICONS.cash, cell = size / 9;
         rows.forEach((row, ry) => [...row].forEach((c, rx) => {
@@ -4180,63 +4188,37 @@ async function generateSummaryShareImage() {
             ctx.fillRect(Math.round(x + rx * cell), Math.round(y + ry * cell), Math.ceil(cell), Math.ceil(cell));
         }));
     };
-    const hero = tiles[0];
-    if (hero) {
-        text(hero.label.toUpperCase(), W / 2, 174, { size: 10.5, color: '#CDF34B', align: 'center', spacing: 1.5 });
-        let size = 58;
-        while (size > 24 && measure(hero.value, 800, size) > W - 56) size -= 1;
-        text(hero.value, W / 2, 232 + 3, { size, color: 'rgba(15,8,45,.5)', align: 'center', spacing: -size * 0.04 });
-        text(hero.value, W / 2, 232, { size, color: '#FFFFFF', align: 'center', spacing: -size * 0.04 });
-        if (hero.note) {
-            const nw = measure(hero.note, 600, 12) + 22;
-            ctx.fillStyle = 'rgba(255,255,255,.1)';
-            ctx.beginPath(); ctx.roundRect((W - nw) / 2, 248, nw, 24, 12); ctx.fill();
-            ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.2)';
-            ctx.beginPath(); ctx.roundRect((W - nw) / 2 + .75, 248.75, nw - 1.5, 22.5, 11.25); ctx.stroke();
-            text(hero.note, W / 2, 264.5, { weight: 600, size: 12, color: 'rgba(255,255,255,.9)', align: 'center' });
-        }
-    }
-    const rows = tiles.slice(1);
-    const sx = 24, sw = W - sx * 2, rowH = 50, sy = 300, sh = rows.length * rowH;
-    if (rows.length) {
-        ctx.fillStyle = 'rgba(15,8,45,.9)';
-        ctx.beginPath(); ctx.roundRect(sx, sy + 4, sw, sh, 14); ctx.fill();
-        ctx.fillStyle = '#FBFAFF';
-        ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 14); ctx.fill();
+    const drawTile = (t, x, y, w, h, hero) => {
+        ctx.fillStyle = INK;
+        ctx.beginPath(); ctx.roundRect(x, y + 3, w, h, 12); ctx.fill();
+        ctx.fillStyle = SUMMARY_TILE_COLORS[t.icon] || '#F3EEFF';
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = INK;
-        ctx.beginPath(); ctx.roundRect(sx + 1, sy + 1, sw - 2, sh - 2, 13); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 11); ctx.stroke();
+        text(t.label.toUpperCase(), x + 13, y + 22, { size: 9.5, color: 'rgba(27,15,74,.62)', spacing: 1 });
+        let size = hero ? 46 : 28;
+        const iconGap = size * 0.2, room = w - 26;
+        while (size > 14 && size * 0.82 + iconGap + measure(t.value, 800, size) > room) size -= 1;
+        const iconSize = Math.round(size * (hero ? 0.68 : 0.82));
+        const baseline = y + (hero ? 76 : h - 18);
+        drawIcon(t.icon, x + 13, baseline - size * 0.72 + (size * 0.72 - iconSize) / 2, iconSize);
+        text(t.value, x + 13 + iconSize + iconGap, baseline, { size, spacing: -size * 0.03 });
+        if (t.note) text(t.note, x + 13, y + h - 15, { weight: 700, size: 12, color: 'rgba(27,15,74,.72)' });
+    };
+    let y = 168;
+    if (tiles.length) { drawTile(tiles[0], pad, y, W - pad * 2, 114, true); y += 114 + gap + 3; }
+    const rest = tiles.slice(1);
+    for (let i = 0; i < rest.length; i += 2) {
+        if (i === rest.length - 1) {
+            drawTile(rest[i], pad, y, W - pad * 2, 80, false);
+        } else {
+            drawTile(rest[i], pad, y, colW, 80, false);
+            drawTile(rest[i + 1], pad + colW + gap, y, colW, 80, false);
+        }
+        y += 80 + gap + 3;
     }
-    rows.forEach((t, i) => {
-        const y = sy + i * rowH;
-        if (i) {
-            ctx.fillStyle = 'rgba(27,15,74,.14)';
-            for (let x = sx + 14; x < sx + sw - 14; x += 6) ctx.fillRect(x, y - 1, 2, 2);
-        }
-        ctx.fillStyle = SUMMARY_CHIPS[t.icon] || SUMMARY_CHIPS.bag;
-        ctx.beginPath(); ctx.roundRect(sx + 14, y + 10, 30, 30, 9); ctx.fill();
-        drawIcon(t.icon, sx + 14 + 6, y + 10 + 6, 18);
-        // Data picture on the right, in the same 6px blocks as the page.
-        const viz = summaryVizData(t);
-        let vizW = 0;
-        if (viz) {
-            const rowsN = Math.ceil(viz.cells.length / viz.cols), vh = rowsN * 8 - 2;
-            vizW = viz.cols * 8 - 2;
-            const vx = sx + sw - 14 - vizW, vy = y + (rowH - vh) / 2;
-            viz.cells.forEach((c, k) => {
-                const cx = vx + (k % viz.cols) * 8, cy = vy + Math.floor(k / viz.cols) * 8;
-                ctx.fillStyle = c.color;
-                ctx.fillRect(cx, c.tall ? cy - 6 : cy, 6, c.tall ? 12 : 6);
-            });
-        }
-        const tx0 = sx + 14 + 30 + 11;
-        text(t.label.toUpperCase(), tx0, y + 21, { size: 9, color: 'rgba(27,15,74,.5)', spacing: 1.1 });
-        let size = 18;
-        const room = sw - (tx0 - sx) - 14 - (vizW ? vizW + 12 : 0);
-        while (size > 12 && measure(t.value, 800, size) > room) size -= 1;
-        text(t.value, tx0, y + 40, { size, spacing: -size * 0.025 });
-    });
 
-    text('REWIND YOUR OWN YEAR ON PAYZAPP', W / 2, H - 26, { size: 11, color: 'rgba(255,255,255,.8)', align: 'center', spacing: 1 });
+    text('REWIND YOUR OWN YEAR ON PAYZAPP', W / 2, H - 16, { size: 10.5, color: 'rgba(255,255,255,.8)', align: 'center', spacing: 1 });
     return canvas;
 }
 

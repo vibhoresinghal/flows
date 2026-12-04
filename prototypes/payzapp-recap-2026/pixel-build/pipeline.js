@@ -10,7 +10,7 @@
              (sprites.js), placed over the original's bounds at the original size;
    - share:  share images = the card's pixel scene + the same sprites;
    - obj(n): flat art (the cash note) is simply posterised in n-px blocks;
-   - bands:  the final spread's stepped violet-to-pink sky.
+   - bands:  the final spread's stepped pale-lilac paper.
    Brand marks with lettering (feature-1, autopay-icons) are left original. */
 (function () {
     const PIXEL_PALETTE = [
@@ -31,8 +31,8 @@
     // Share images: the card's pixel scene with the same sprites on top.
     [1, 2, 3, 4, 5, 6].forEach(n => { PIXEL_ART[`assets/share-illustration${n}.png`] = { share: n }; });
     PIXEL_ART['assets/share-illustration-final.png'] = { share: 'final' };
-    PIXEL_ART['assets/outro-top.png'] = { bands: ['#2C2470', '#3A2F86'], corners: 'top' };
-    PIXEL_ART['assets/outro-bottom.png'] = { bands: ['#3A2F86', '#4E3794'], corners: 'bottom' };
+    PIXEL_ART['assets/outro-top.png'] = { bands: ['#F8F4FF', '#ECE2FF'], corners: 'top', glint: 4 };
+    PIXEL_ART['assets/outro-bottom.png'] = { bands: ['#ECE2FF', '#DDCDFF'], corners: 'bottom', glint: 4 };
 
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     function nearest(r, g, b) {
@@ -69,7 +69,7 @@
         return top ? `#${top[0].toString(16).padStart(6, '0').toUpperCase()}` : null;
     }
 
-    function bandedPage(width, height, [from, to], corners) {
+    function bandedPage(width, height, [from, to], corners, glint = 1) {
         const c = canvasOf(width, height), cx = c.getContext('2d');
         const bands = 10, bh = Math.ceil(height / bands);
         for (let i = 0; i < bands; i++) {
@@ -80,7 +80,7 @@
         const cells = corners === 'top'
             ? [[0, 0, .16], [1, 0, .1], [0, 1, .1], [12, 0, .16], [11, 0, .1], [12, 1, .1], [12, 3, .07]]
             : [[0, rowsU - 1, .1], [0, rowsU - 3, .07], [1, rowsU - 1, .07], [12, rowsU - 1, .1], [12, rowsU - 2, .07]];
-        cells.forEach(([x, y, a]) => { cx.fillStyle = `rgba(255,255,255,${a})`; cx.fillRect(x * u, y * u, u, u); });
+        cells.forEach(([x, y, a]) => { cx.fillStyle = `rgba(255,255,255,${Math.min(1, a * glint)})`; cx.fillRect(x * u, y * u, u, u); });
         return { canvas: c, top: null };
     }
 
@@ -151,7 +151,7 @@
 
     async function build(src, opts) {
         const original = await load(src);
-        if (opts.bands) return bandedPage(original.naturalWidth, original.naturalHeight, opts.bands, opts.corners);
+        if (opts.bands) return bandedPage(original.naturalWidth, original.naturalHeight, opts.bands, opts.corners, opts.glint);
         if (opts.scene) {
             const scene = await load(opts.scene);
             const c = canvasOf(original.naturalWidth, original.naturalHeight);
