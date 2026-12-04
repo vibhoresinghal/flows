@@ -28,6 +28,7 @@
     "build-pixel-art.py",
     "pixel-build/run.mjs",
     "pixel-build/sprites.js",
+    "pixel-build/gen/clean.py",
     "pixel-build/pipeline.js",
     "pixel-build/index.html"
   ],

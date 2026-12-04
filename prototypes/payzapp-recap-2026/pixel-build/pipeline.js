@@ -6,8 +6,11 @@
    Kinds of input:
    - scene:  the six card backgrounds are hand-drawn pixel scenes (SVGs made by
              build-pixel-art.py) rasterised at the original size;
-   - drawn:  every card object except the cash note is a hand-built pixel sprite
-             (sprites.js), placed over the original's bounds at the original size;
+   - drawn:  every card object except the cash note is a pixel sprite placed over the
+             original's bounds at the original size. The art is pixel-build/gen/<name>.png
+             (AI-generated sheets cleaned to a true pixel grid by gen/clean.py); the
+             hand-built sprite in sprites.js only supplies the position and size, and is
+             the fallback when no gen image exists;
    - share:  share images = the card's pixel scene + the same sprites;
    - obj(n): flat art (the cash note) is simply posterised in n-px blocks;
    - bands:  the final spread's stepped pale-lilac paper.
@@ -55,6 +58,50 @@
         img.src = `../${src}`;
     });
     const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+    /* Generated art. Each sprite is fitted into the box its hand-built sprite occupied. */
+    const GEN_NAMES = [...window.PixelSprites.names, 'trophy'];
+    const GEN = {};
+    const loadGen = () => Promise.all(GEN_NAMES.map(async name => {
+        try { GEN[name] = await load(`pixel-build/gen/${name}.png`); } catch { /* fall back to the hand-built sprite */ }
+    }));
+    // How a sprite sits in its box: [horizontal, vertical] from 0 (left/top) to 1 (right/bottom).
+    // Arms keep their fist where it was and are drawn a little larger, so the sleeve runs off the card edge.
+    const ANCHOR = { 'l-hand': [1, .5], 'r-hand': [0, .5], handshake: [.5, .5], steam: [.5, 1] };
+    const GROW = { 'l-hand': 1.35, 'r-hand': 1.35, 'product-iphone': 1.12, 'product-samsung': 1.12, 'product-watch': 1.1 };
+    function alphaBox(canvas) {
+        const { width: w, height: h } = canvas;
+        const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+        let x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            if (d[(y * w + x) * 4 + 3] < 8) continue;
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        return [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+    }
+    function fitArt(cx, name, [bx, by, bw, bh]) {
+        const img = GEN[name];
+        const byWidth = bw / img.naturalWidth, byHeight = bh / img.naturalHeight;
+        const scale = Math.min(byWidth, byHeight) * (GROW[name] || 1);
+        const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+        const [ax, ay] = ANCHOR[name] || [.5, 1];
+        cx.imageSmoothingEnabled = false;
+        cx.drawImage(img, Math.round(bx + (bw - w) * ax), Math.round(by + (bh - h) * ay), w, h);
+    }
+    const Art = {
+        render(name, W, H) {
+            const old = window.PixelSprites.render(name, W, H);
+            if (!GEN[name]) return old;
+            const c = canvasOf(W, H);
+            fitArt(c.getContext('2d'), name, alphaBox(old));
+            return c;
+        },
+        stamp(name, cx, x, y, cell) {
+            if (!GEN[name]) return window.PixelSprites.stamp(name, cx, x, y, cell);
+            const [w, h] = window.PixelSprites.size(name);
+            fitArt(cx, name, [x, y, w * cell, h * cell]);
+        }
+    };
 
     /* Most common colour across the top rows: the page above the fold uses it. */
     function topColor(ctx, w, h) {
@@ -116,7 +163,7 @@
     async function share(n, W, H) {
         const c = canvasOf(W, H), cx = c.getContext('2d', { willReadFrequently: true });
         cx.imageSmoothingEnabled = false;
-        const P = window.PixelSprites;
+        const P = Art;
         if (n === 'final') {
             const bands = ['#FFF1BE', '#FFE7A2', '#FFDD88', '#FCD16E', '#F7C55A', '#F2B94C'];
             const bh = Math.ceil(H / bands.length);
@@ -142,8 +189,8 @@
         if (n === 5) { P.stamp('steam', cx, 262, 120, 3); P.stamp('chai', cx, 166, 262, 5); }
         if (n === 6) {
             // Knuckles just touching, as in the original share art.
-            cx.drawImage(P.render('l-hand', W, H), -30, 24);
-            cx.drawImage(P.render('r-hand', W, H), 30, 24);
+            cx.drawImage(P.render('l-hand', W, H), -50, 24);
+            cx.drawImage(P.render('r-hand', W, H), 50, 24);
             P.stamp('heart', cx, 264, 92, 4);
         }
         return { canvas: c, top: topColor(cx, W, H) };
@@ -160,7 +207,7 @@
             cx.drawImage(scene, 0, 0, c.width, c.height);
             return { canvas: c, top: topColor(cx, c.width, c.height) };
         }
-        if (opts.drawn) return { canvas: window.PixelSprites.render(opts.drawn, original.naturalWidth, original.naturalHeight), top: null };
+        if (opts.drawn) return { canvas: Art.render(opts.drawn, original.naturalWidth, original.naturalHeight), top: null };
         if (opts.share) return share(opts.share, original.naturalWidth, original.naturalHeight);
         return pixelated(original, opts);
     }
@@ -168,6 +215,7 @@
     /* Entry point used by run.mjs: every output as a PNG data URL plus the manifest. */
     window.buildPixelAssets = async () => {
         const files = {}, manifest = {};
+        await loadGen();
         for (const [src, opts] of Object.entries(PIXEL_ART)) {
             const { canvas, top } = await build(src, opts);
             const name = src.replace(/^assets\//, '');
