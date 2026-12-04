@@ -23,48 +23,11 @@
   "file": "assets/themes/pixel/px/illustration6.png",
   "top": "#BDEFFF"
  },
- "assets/share-illustration1.png": {
-  "file": "assets/themes/pixel/px/share-illustration1.png",
-  "top": "#D0F4FF"
- },
- "assets/share-illustration2.png": {
-  "file": "assets/themes/pixel/px/share-illustration2.png",
-  "top": "#FEE19E"
- },
- "assets/share-illustration3.png": {
-  "file": "assets/themes/pixel/px/share-illustration3.png",
-  "top": "#EBF0C9"
- },
- "assets/share-illustration4.png": {
-  "file": "assets/themes/pixel/px/share-illustration4.png",
-  "top": "#F0D1FC"
- },
- "assets/share-illustration5.png": {
-  "file": "assets/themes/pixel/px/share-illustration5.png",
-  "top": "#FFE2DB"
- },
- "assets/share-illustration6.png": {
-  "file": "assets/themes/pixel/px/share-illustration6.png",
-  "top": "#BDECFB"
- },
- "assets/share-illustration-final.png": {
-  "file": "assets/themes/pixel/px/share-illustration-final.png",
-  "top": "#FFE9A0"
- },
  "assets/currency-note.png": {
   "file": "assets/themes/pixel/px/currency-note.png"
  },
  "assets/smartphone.png": {
   "file": "assets/themes/pixel/px/smartphone.png"
- },
- "assets/handshake.png": {
-  "file": "assets/themes/pixel/px/handshake.png"
- },
- "assets/l-hand.png": {
-  "file": "assets/themes/pixel/px/l-hand.png"
- },
- "assets/r-hand.png": {
-  "file": "assets/themes/pixel/px/r-hand.png"
  },
  "assets/bubble1.png": {
   "file": "assets/themes/pixel/px/bubble1.png"
@@ -78,6 +41,15 @@
  "assets/bubble4.png": {
   "file": "assets/themes/pixel/px/bubble4.png"
  },
+ "assets/l-hand.png": {
+  "file": "assets/themes/pixel/px/l-hand.png"
+ },
+ "assets/r-hand.png": {
+  "file": "assets/themes/pixel/px/r-hand.png"
+ },
+ "assets/handshake.png": {
+  "file": "assets/themes/pixel/px/handshake.png"
+ },
  "assets/heart.png": {
   "file": "assets/themes/pixel/px/heart.png"
  },
@@ -90,14 +62,17 @@
  "assets/chai.png": {
   "file": "assets/themes/pixel/px/chai.png"
  },
+ "assets/steam.png": {
+  "file": "assets/themes/pixel/px/steam.png"
+ },
  "assets/product-iphone.png": {
   "file": "assets/themes/pixel/px/product-iphone.png"
  },
- "assets/product-ps5.png": {
-  "file": "assets/themes/pixel/px/product-ps5.png"
- },
  "assets/product-samsung.png": {
   "file": "assets/themes/pixel/px/product-samsung.png"
+ },
+ "assets/product-ps5.png": {
+  "file": "assets/themes/pixel/px/product-ps5.png"
  },
  "assets/product-speaker.png": {
   "file": "assets/themes/pixel/px/product-speaker.png"
@@ -108,17 +83,20 @@
  "assets/vehicle-aprilia.png": {
   "file": "assets/themes/pixel/px/vehicle-aprilia.png"
  },
- "assets/vehicle-byd.png": {
-  "file": "assets/themes/pixel/px/vehicle-byd.png"
+ "assets/vehicle-enfield.png": {
+  "file": "assets/themes/pixel/px/vehicle-enfield.png"
+ },
+ "assets/vehicle-tiago.png": {
+  "file": "assets/themes/pixel/px/vehicle-tiago.png"
+ },
+ "assets/vehicle-thar.png": {
+  "file": "assets/themes/pixel/px/vehicle-thar.png"
  },
  "assets/vehicle-compass.png": {
   "file": "assets/themes/pixel/px/vehicle-compass.png"
  },
- "assets/vehicle-defender.png": {
-  "file": "assets/themes/pixel/px/vehicle-defender.png"
- },
- "assets/vehicle-enfield.png": {
-  "file": "assets/themes/pixel/px/vehicle-enfield.png"
+ "assets/vehicle-byd.png": {
+  "file": "assets/themes/pixel/px/vehicle-byd.png"
  },
  "assets/vehicle-fortuner.png": {
   "file": "assets/themes/pixel/px/vehicle-fortuner.png"
@@ -126,11 +104,8 @@
  "assets/vehicle-mercedes.png": {
   "file": "assets/themes/pixel/px/vehicle-mercedes.png"
  },
- "assets/vehicle-thar.png": {
-  "file": "assets/themes/pixel/px/vehicle-thar.png"
- },
- "assets/vehicle-tiago.png": {
-  "file": "assets/themes/pixel/px/vehicle-tiago.png"
+ "assets/vehicle-defender.png": {
+  "file": "assets/themes/pixel/px/vehicle-defender.png"
  },
  "assets/feature-2.png": {
   "file": "assets/themes/pixel/px/feature-2.png"
@@ -147,8 +122,33 @@
  "assets/feature-6.png": {
   "file": "assets/themes/pixel/px/feature-6.png"
  },
- "assets/steam.png": {
-  "file": "assets/themes/pixel/px/steam.png"
+ "assets/share-illustration1.png": {
+  "file": "assets/themes/pixel/px/share-illustration1.png",
+  "top": "#BDEFFF"
+ },
+ "assets/share-illustration2.png": {
+  "file": "assets/themes/pixel/px/share-illustration2.png",
+  "top": "#FFF3C4"
+ },
+ "assets/share-illustration3.png": {
+  "file": "assets/themes/pixel/px/share-illustration3.png",
+  "top": "#E9FBB0"
+ },
+ "assets/share-illustration4.png": {
+  "file": "assets/themes/pixel/px/share-illustration4.png",
+  "top": "#F3EEFF"
+ },
+ "assets/share-illustration5.png": {
+  "file": "assets/themes/pixel/px/share-illustration5.png",
+  "top": "#FFE3F1"
+ },
+ "assets/share-illustration6.png": {
+  "file": "assets/themes/pixel/px/share-illustration6.png",
+  "top": "#BDEFFF"
+ },
+ "assets/share-illustration-final.png": {
+  "file": "assets/themes/pixel/px/share-illustration-final.png",
+  "top": "#FFF1BE"
  },
  "assets/outro-top.png": {
   "file": "assets/themes/pixel/px/outro-top.png"

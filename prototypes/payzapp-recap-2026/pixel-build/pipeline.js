@@ -6,9 +6,9 @@
    Kinds of input:
    - scene:  the six card backgrounds are hand-drawn pixel scenes (SVGs made by
              build-pixel-art.py) rasterised at the original size;
-   - sprite: photoreal objects and the share art become clean pixel art in their
-             own colours: a small clustered palette, stray pixels removed and (for
-             cut-out objects) a darker edge. See sprite() below;
+   - drawn:  every card object except the cash note is a hand-built pixel sprite
+             (sprites.js), placed over the original's bounds at the original size;
+   - share:  share images = the card's pixel scene + the same sprites;
    - obj(n): flat art (the cash note) is simply posterised in n-px blocks;
    - bands:  the final spread's stepped violet-to-pink sky.
    Brand marks with lettering (feature-1, autopay-icons) are left original. */
@@ -24,36 +24,13 @@
     [1, 2, 3, 4, 5, 6].forEach(n => {
         PIXEL_ART[`assets/illustration${n}.png`] = { scene: `assets/themes/pixel/scenes/scene${n}.svg` };
     });
-    ['share-illustration1', 'share-illustration2', 'share-illustration3', 'share-illustration4',
-        'share-illustration5', 'share-illustration6', 'share-illustration-final']
-        // Full-bleed share art: same sprite treatment in its own colours, no outline.
-        .forEach(name => { PIXEL_ART[`assets/${name}.png`] = { sprite: true, block: 6, colors: 16, outline: false, top: true }; });
-    // Objects: the cash note is flat art and pixelates cleanly as it is. Everything
-    // else is a photoreal render, so it becomes a sprite: a limited palette, stray
-    // pixels cleaned up and a darker outline, like hand-made pixel art.
+    // Cash note: flat art, posterised in 6 px blocks (the look the user signed off).
     PIXEL_ART['assets/currency-note.png'] = obj(6);
-    const SPRITES = [
-        ['smartphone', 6], ['handshake', 6], ['l-hand', 6], ['r-hand', 6],
-        ['bubble1', 4], ['bubble2', 4], ['bubble3', 4], ['bubble4', 4], ['heart', 4],
-        ['calendar', 5], ['calendar-tick', 4], ['chai', 5],
-        ['product-iphone', 6], ['product-ps5', 6], ['product-samsung', 6], ['product-speaker', 6], ['product-watch', 6],
-        ['vehicle-aprilia', 6], ['vehicle-byd', 6], ['vehicle-compass', 6], ['vehicle-defender', 6], ['vehicle-enfield', 6],
-        ['vehicle-fortuner', 6], ['vehicle-mercedes', 6], ['vehicle-thar', 6], ['vehicle-tiago', 6],
-        ['feature-2', 4], ['feature-3', 4], ['feature-4', 4], ['feature-5', 4], ['feature-6', 4]
-    ];
-    SPRITES.forEach(([name, block]) => { PIXEL_ART[`assets/${name}.png`] = { sprite: true, block, colors: 12 }; });
-    // Wispy, translucent art keeps a few levels of transparency and no outline.
-    ['bubble1', 'bubble2', 'bubble3', 'bubble4'].forEach(name => Object.assign(PIXEL_ART[`assets/${name}.png`], { soft: true }));
-    // Vehicles are busy photos: a tighter palette keeps their panels flat.
-    SPRITES.filter(([name]) => name.startsWith('vehicle-')).forEach(([name]) => { PIXEL_ART[`assets/${name}.png`].colors = 9; });
-    // Products: finer pixels keep camera rings, logos and watch digits.
-    SPRITES.filter(([name]) => name.startsWith('product-')).forEach(([name]) => { PIXEL_ART[`assets/${name}.png`].block = 4; });
-    PIXEL_ART['assets/chai.png'].colors = 9;
-    // The QR code needs pixels smaller than its modules and a near two-tone palette.
-    Object.assign(PIXEL_ART['assets/smartphone.png'], { block: 3, colors: 6 });
-    // feature-1 (Zapp Account) and autopay-icons (Netflix, Prime Video, ...) are brand
-    // marks with lettering: they keep their original artwork.
-    PIXEL_ART['assets/steam.png'] = { sprite: true, block: 5, colors: 3, soft: true, outline: false };
+    // Every other card object is a hand-built pixel sprite (sprites.js).
+    window.PixelSprites.names.forEach(name => { PIXEL_ART[`assets/${name}.png`] = { drawn: name }; });
+    // Share images: the card's pixel scene with the same sprites on top.
+    [1, 2, 3, 4, 5, 6].forEach(n => { PIXEL_ART[`assets/share-illustration${n}.png`] = { share: n }; });
+    PIXEL_ART['assets/share-illustration-final.png'] = { share: 'final' };
     PIXEL_ART['assets/outro-top.png'] = { bands: ['#2C2470', '#3A2F86'], corners: 'top' };
     PIXEL_ART['assets/outro-bottom.png'] = { bands: ['#3A2F86', '#4E3794'], corners: 'bottom' };
 
@@ -135,159 +112,41 @@
         return { canvas: big, top: dither ? topColor(bc, W, H) : null };
     }
 
-    /* ---------- Sprites: photoreal object -> clean pixel art ----------
-       1. Average each block-sized cell (alpha-weighted) and decide which cells are
-          solid (soft art keeps a few transparency levels instead).
-       2. Cluster the cell colours into a small palette (median cut, refined with
-          k-means in OKLab so shades split where the eye sees them), with a little
-          extra chroma so colours read as flat pixel-art fills, not a dimmed photo.
-       3. Clean up: drop one-cell spurs, fill one-cell notches and recolour lone
-          pixels to their neighbours, which removes the speckle of a straight resize.
-       4. Edge cells take a darker shade of their own colour ("selective outline"). */
-    const INK = [27, 15, 74];
-    const lin = v => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-    const gam = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
-    function toLab([r, g, b]) {
-        r = lin(r); g = lin(g); b = lin(b);
-        const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-        const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-        const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-        return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
-    }
-    function fromLab([L, A, B]) {
-        const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
-        const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
-        const s = (L - 0.0894841775 * A - 1.2914855480 * B) ** 3;
-        return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]
-            .map(v => Math.max(0, Math.min(255, Math.round(gam(Math.max(0, Math.min(1, v)))))));
-    }
-    const dist2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
-
-    function palette(labs, k) {
-        // Median cut: split the box with the widest channel at its median.
-        let boxes = [labs.slice()];
-        while (boxes.length < k) {
-            let bi = -1, bc = 0, bw = 0;
-            boxes.forEach((box, i) => {
-                if (box.length < 2) return;
-                for (let c = 0; c < 3; c++) {
-                    let lo = Infinity, hi = -Infinity;
-                    for (const p of box) { lo = Math.min(lo, p[c]); hi = Math.max(hi, p[c]); }
-                    if (hi - lo > bw) { bw = hi - lo; bi = i; bc = c; }
-                }
-            });
-            if (bi < 0 || bw < 0.02) break;
-            const box = boxes[bi].sort((a, b) => a[bc] - b[bc]), mid = box.length >> 1;
-            boxes.splice(bi, 1, box.slice(0, mid), box.slice(mid));
+    /* Share images (624x600): pixel scene + sprites in the share layout. */
+    async function share(n, W, H) {
+        const c = canvasOf(W, H), cx = c.getContext('2d', { willReadFrequently: true });
+        cx.imageSmoothingEnabled = false;
+        const P = window.PixelSprites;
+        if (n === 'final') {
+            const bands = ['#FFF1BE', '#FFE7A2', '#FFDD88', '#FCD16E', '#F7C55A', '#F2B94C'];
+            const bh = Math.ceil(H / bands.length);
+            bands.forEach((col, i) => { cx.fillStyle = col; cx.fillRect(0, i * bh, W, bh); });
+            const confetti = [[60, 90, '#FF7AD0'], [140, 200, '#7FE6FF'], [500, 120, '#A98BFF'], [540, 300, '#FF7AD0'],
+                [90, 380, '#A98BFF'], [470, 450, '#7FE6FF'], [210, 70, '#CDF34B'], [420, 60, '#FF7AD0'], [40, 520, '#CDF34B'], [560, 520, '#A98BFF']];
+            confetti.forEach(([x, y, col], i) => { cx.fillStyle = col; cx.fillRect(x, y, 12, i % 2 ? 12 : 24); });
+            cx.fillStyle = 'rgba(255,255,255,0.55)';
+            [[300, 110], [470, 210], [130, 300]].forEach(([x, y]) => { cx.fillRect(x - 6, y - 18, 12, 36); cx.fillRect(x - 18, y - 6, 36, 12); });
+            P.stamp('trophy', cx, 180, 150, 6);
+            return { canvas: c, top: topColor(cx, W, H) };
         }
-        const mean = box => [0, 1, 2].map(c => box.reduce((t, p) => t + p[c], 0) / box.length);
-        let centres = boxes.map(mean);
-        for (let it = 0; it < 8; it++) {
-            const sums = centres.map(() => [0, 0, 0, 0]);
-            for (const p of labs) {
-                let best = 0, bd = Infinity;
-                centres.forEach((c, i) => { const d = dist2(p, c); if (d < bd) { bd = d; best = i; } });
-                const s = sums[best]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++;
-            }
-            centres = sums.map((s, i) => (s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : centres[i]));
+        cx.drawImage(await load(`assets/themes/pixel/scenes/scene${n}.svg`), 0, 0, W, H);
+        const frame = name => cx.drawImage(P.render(name, W, H), 0, 0);
+
+        if (n === 1) cx.drawImage(pixelated(await load('assets/currency-note.png'), obj(6)).canvas, 0, 0);
+        if (n === 2) {
+            frame('smartphone');
+            [['bubble1', 38, 225], ['bubble2', 425, 450], ['bubble3', 475, 168], ['bubble4', 113, 400]]
+                .forEach(([name, x, y]) => P.stamp(name, cx, x, y, 2));
         }
-        return centres;
-    }
-
-    function sprite(img, { block, colors = 12, soft = false, outline = true, top = false }) {
-        const W = img.naturalWidth, H = img.naturalHeight;
-        const src = canvasOf(W, H).getContext('2d', { willReadFrequently: true });
-        src.drawImage(img, 0, 0);
-        const px = src.getImageData(0, 0, W, H).data;
-        const w = Math.ceil(W / block), h = Math.ceil(H / block), n = w * h;
-        const rgb = new Array(n), alpha = new Float32Array(n);
-        for (let cy = 0; cy < h; cy++) {
-            for (let cx = 0; cx < w; cx++) {
-                let r = 0, g = 0, b = 0, a = 0, count = 0;
-                for (let y = cy * block; y < Math.min(H, (cy + 1) * block); y++) {
-                    for (let x = cx * block; x < Math.min(W, (cx + 1) * block); x++) {
-                        const i = (y * W + x) * 4, pa = px[i + 3];
-                        r += px[i] * pa; g += px[i + 1] * pa; b += px[i + 2] * pa; a += pa; count++;
-                    }
-                }
-                const at = cy * w + cx, cover = a / (255 * count);
-                alpha[at] = soft
-                    ? (cover < 0.04 ? 0 : Math.max(0.15, Math.round(cover * 5) / 5))
-                    : (cover < 0.5 ? 0 : 1);
-                rgb[at] = a ? [r / a, g / a, b / a] : [0, 0, 0];
-            }
+        if (n === 3) { P.stamp('calendar', cx, 180, 232, 5); P.stamp('calendar-tick', cx, 250, 330, 4); }
+        if (n === 5) { P.stamp('steam', cx, 262, 120, 3); P.stamp('chai', cx, 166, 262, 5); }
+        if (n === 6) {
+            // Knuckles just touching, as in the original share art.
+            cx.drawImage(P.render('l-hand', W, H), -30, 24);
+            cx.drawImage(P.render('r-hand', W, H), 30, 24);
+            P.stamp('heart', cx, 264, 92, 4);
         }
-        const solid = i => alpha[i] > 0;
-        const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x);
-        const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-        const N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]];
-
-        // Shape cleanup (solid art only): spurs off, notches filled.
-        if (!soft) {
-            for (let pass = 0; pass < 2; pass++) {
-                const next = Float32Array.from(alpha);
-                for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-                    const i = at(x, y);
-                    const around = N4.map(([dx, dy]) => at(x + dx, y + dy)).filter(j => j >= 0 && solid(j));
-                    if (solid(i) && around.length <= 1) next[i] = 0;
-                    if (!solid(i) && around.length >= 3) {
-                        next[i] = 1;
-                        rgb[i] = [0, 1, 2].map(c => around.reduce((t, j) => t + rgb[j][c], 0) / around.length);
-                    }
-                }
-                alpha.set(next);
-            }
-        }
-
-        const cells = [];
-        for (let i = 0; i < n; i++) if (solid(i)) cells.push(i);
-        if (!cells.length) return { canvas: canvasOf(W, H), top: null };
-        const labs = cells.map(i => toLab(rgb[i]));
-        const centres = palette(labs, colors);
-        const index = new Int16Array(n).fill(-1);
-        cells.forEach((i, k) => {
-            let best = 0, bd = Infinity;
-            centres.forEach((c, j) => { const d = dist2(labs[k], c); if (d < bd) { bd = d; best = j; } });
-            index[i] = best;
-        });
-
-        // Lone pixels take the most common colour around them.
-        const lone = Int16Array.from(index);
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-            const i = at(x, y);
-            if (index[i] < 0) continue;
-            const counts = new Map();
-            let same = 0;
-            for (const [dx, dy] of N8) {
-                const j = at(x + dx, y + dy);
-                if (j < 0 || index[j] < 0) continue;
-                if (index[j] === index[i]) same++;
-                counts.set(index[j], (counts.get(index[j]) || 0) + 1);
-            }
-            if (!counts.size) continue;
-            const [mode] = [...counts].sort((a, b) => b[1] - a[1])[0];
-            if (!same) lone[i] = mode;
-        }
-        index.set(lone);
-
-        // A touch more chroma: flat fills read better than a dimmed photo.
-        const fills = centres.map(([L, A, B]) => fromLab([L, A * 1.15, B * 1.15]));
-        const edges = fills.map(c => c.map((v, k) => Math.round(v + (INK[k] - v) * 0.55)));
-
-        const out = canvasOf(W, H), oc = out.getContext('2d');
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-            const i = at(x, y);
-            if (index[i] < 0 || !alpha[i]) continue;
-            const edge = outline && !soft && N4.some(([dx, dy]) => { const j = at(x + dx, y + dy); return j < 0 || !alpha[j]; });
-            const c = edge ? edges[index[i]] : fills[index[i]];
-            oc.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${alpha[i]})`;
-            oc.fillRect(x * block, y * block, block, block);
-        }
-        return { canvas: out, top: top ? topColor(oc, W, H) : null };
+        return { canvas: c, top: topColor(cx, W, H) };
     }
 
     async function build(src, opts) {
@@ -301,7 +160,8 @@
             cx.drawImage(scene, 0, 0, c.width, c.height);
             return { canvas: c, top: topColor(cx, c.width, c.height) };
         }
-        if (opts.sprite) return sprite(original, opts);
+        if (opts.drawn) return { canvas: window.PixelSprites.render(opts.drawn, original.naturalWidth, original.naturalHeight), top: null };
+        if (opts.share) return share(opts.share, original.naturalWidth, original.naturalHeight);
         return pixelated(original, opts);
     }
 

@@ -27,6 +27,7 @@
     "wordmark-data.json",
     "build-pixel-art.py",
     "pixel-build/run.mjs",
+    "pixel-build/sprites.js",
     "pixel-build/pipeline.js",
     "pixel-build/index.html"
   ],
