@@ -282,7 +282,7 @@ def wordmark():
 
 
 def lockup_body(uid):
-    """PayZapp tile, then the big italic RECAP / 2026 with orbit, sparkles and cursor.
+    """PayZapp tile, then the big italic RECAP / 2026 with orbit and sparkles.
     Coordinate space 160 x 190."""
     word, ww, wh = wordmark_group(4)
     scale_w = 150
@@ -291,7 +291,8 @@ def lockup_body(uid):
     parts.append(f'<g transform="translate(5 74) scale({sx:.4f}) skewX(-8) translate(12 0)">{word}</g>')
     parts.append(f'<g>{pixel_ring_front(80, 142, 78, 22, 3, PINK)}</g>')
     parts.append(sparkle(14, 76, 3, LIME, 2) + sparkle(152, 70, 3, WHITE, 1) + sparkle(24, 110, 3, WHITE, 1))
-    parts.append(f'<g transform="translate(116 150)">{cursor(0, 0, 2.2)}</g>')
+    # The mouse pointer that used to sit here was removed on 6 December 2026: on a phone screen it read as a
+    # recording slip. cursor() is kept in case a desktop piece wants it.
     return ''.join(parts)
 
 
