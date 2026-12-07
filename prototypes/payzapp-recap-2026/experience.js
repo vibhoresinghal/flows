@@ -1345,6 +1345,58 @@ async function retryFetchData() {
 }
 
 // Subtle entry animations for intro elements
+/* Pixel-fi cover: the lockup is put in the page as live SVG (instead of an image) so
+   its pieces can arrive one by one: tile, RECAP, 2026, orbit, sparkles. The groups
+   are tagged in build-pixel-art.py lockup_body(). If it cannot be loaded the image
+   stays and nothing animates. */
+const coverLockupReady = (async () => {
+    if (document.documentElement.dataset.theme !== 'pixel') return null;
+    const img = document.querySelector('.cover-content .logo-area img');
+    if (!img) return null;
+    try {
+        const text = await (await fetch(RecapTheme.asset('lockup.svg'))).text();
+        const parsed = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+        if (parsed.nodeName !== 'svg' || !parsed.querySelector('.lk-recap')) return null;
+        const svg = document.importNode(parsed, true);
+        svg.removeAttribute('width');
+        svg.removeAttribute('height');
+        svg.classList.add('cover-lockup');
+        img.replaceWith(svg);
+        return svg;
+    } catch (error) {
+        return null;
+    }
+})();
+
+let lockupIntroTimeline = null;
+function playLockupIntro(svg) {
+    lockupIntroTimeline?.kill();
+    const q = selector => svg.querySelectorAll(selector);
+    const own = (i, el) => el.getAttribute('opacity') || 1;
+    gsap.set(q('.lk-tile, .lk-recap, .lk-year, .lk-spark'), { transformOrigin: '50% 50%' });
+    lockupIntroTimeline = gsap.timeline({ delay: 0.35 })
+        // The app tile drops in and bounces to rest.
+        .fromTo(q('.lk-tile'), { y: -46, scale: 0.6, opacity: 0 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.6, ease: 'bounce.out' })
+        // RECAP slams down from close up; the whole lockup takes the knock.
+        .fromTo(q('.lk-recap'), { scale: 1.9, opacity: 0 },
+            { scale: 1, opacity: 1, duration: 0.26, ease: 'power3.in' }, 0.3)
+        .fromTo(svg, { y: 0 }, { y: 3, duration: 0.05, ease: 'none', yoyo: true, repeat: 3 }, 0.56)
+        // 2026 pops up underneath.
+        .fromTo(q('.lk-year'), { y: 26, scale: 0.3, opacity: 0 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.38, ease: 'back.out(2.2)' }, 0.62)
+        // The orbit is drawn round the type, dot by dot.
+        .fromTo(q('.lk-orbit-back rect'), { opacity: 0 },
+            { opacity: own, duration: 0.01, stagger: { amount: 0.45 } }, 0.9)
+        .fromTo(q('.lk-orbit-front rect'), { opacity: 0 },
+            { opacity: own, duration: 0.01, stagger: { amount: 0.17 } }, 0.93)
+        // Sparkles pop, then keep twinkling.
+        .fromTo(q('.lk-spark'), { scale: 0, rotation: -90, opacity: 1 },
+            { scale: 1, rotation: 0, duration: 0.3, ease: 'back.out(4)', stagger: 0.09 }, 1.05)
+        .to(q('.lk-spark'), { scale: 0.55, opacity: 0.6, duration: 0.45, ease: 'steps(2)',
+            yoyo: true, repeat: -1, repeatDelay: 1.3, stagger: 0.5 }, 1.9);
+}
+
 function animateIntroElements() {
     // Set initial states - subtle starting positions
     gsap.set('.notepad-anim', { opacity: 0, y: 15 });
@@ -1353,6 +1405,7 @@ function animateIntroElements() {
     // Create timeline for gentle animations
     introEntranceTimeline?.kill();
     const tl = introEntranceTimeline = gsap.timeline({ delay: 0.1 });
+    coverLockupReady.then(svg => { if (svg) playLockupIntro(svg); });
 
     // Animate notepad/flipbook as one unit - gentle fade and rise
     tl.to('.notepad-anim', {

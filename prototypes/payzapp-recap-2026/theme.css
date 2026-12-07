@@ -127,10 +127,14 @@
     transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
     background: radial-gradient(closest-side, rgba(255, 255, 255, .3), rgba(255, 255, 255, .1) 55%, transparent);
 }
-[data-theme="pixel"] .cover-content .logo-area img {
+[data-theme="pixel"] .cover-content .logo-area img,
+[data-theme="pixel"] .cover-content .logo-area .cover-lockup {
     width: min(11.75rem, 68%); margin-top: 1.75rem;
     filter: drop-shadow(0 4px 0 rgba(27, 15, 74, .45));
 }
+/* The live SVG that replaces the image so its pieces can animate in (experience.js
+   playLockupIntro); pieces start outside the box, so it must not clip. */
+[data-theme="pixel"] .cover-content .logo-area .cover-lockup { display: block; height: auto; margin-left: auto; margin-right: auto; overflow: visible; }
 /* No "Prepared exclusively" line on the Pixel-fi cover; hidden (not removed) so the layout stays put. */
 [data-theme="pixel"] .cover-content .user-badge { visibility: hidden; }
 [data-theme="pixel"] .notepad::after { background: #C9B8FF; }

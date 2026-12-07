@@ -257,11 +257,16 @@ def cover():
 
 # ---------------------------------------------------------------- wordmarks
 
-def wordmark_group(u=3):
-    """Two-line pixel wordmark: RECAP (white) over 2026 (lime)."""
+def wordmark_parts(u=3):
+    """Two-line pixel wordmark as its two words: RECAP (white) over 2026 (lime)."""
     recap, rw, rh = pixel_word('RECAP', u, WHITE, LAVENDER, 0, 0, depth=2)
     year, yw, yh = pixel_word('2026', u, LIME, LIME_DARK, (rw - text_cells('2026')[1] * u - 4 * u) / 2 + 2 * u, rh - u, depth=2)
-    return recap + year, rw, rh + yh - u
+    return recap, year, rw, rh + yh - u
+
+
+def wordmark_group(u=3):
+    recap, year, w, h = wordmark_parts(u)
+    return recap + year, w, h
 
 
 def wordmark():
@@ -281,14 +286,18 @@ def wordmark():
 
 def lockup_body(uid):
     """PayZapp tile, then the big italic RECAP / 2026 with orbit and sparkles.
-    Coordinate space 160 x 190."""
-    word, ww, wh = wordmark_group(4)
+    Coordinate space 160 x 190. Each piece is its own group (lk-orbit-back, lk-recap,
+    lk-year, lk-orbit-front, lk-spark) so the cover can animate them one by one
+    (experience.js playLockupIntro)."""
+    recap, year, ww, wh = wordmark_parts(4)
     scale_w = 150
     sx = scale_w / ww
-    parts = [pixel_ring(80, 142, 78, 22, 3, PINK)]
-    parts.append(f'<g transform="translate(5 74) scale({sx:.4f}) skewX(-8) translate(12 0)">{word}</g>')
-    parts.append(f'<g>{pixel_ring_front(80, 142, 78, 22, 3, PINK)}</g>')
-    parts.append(sparkle(14, 76, 3, LIME, 2) + sparkle(152, 70, 3, WHITE, 1) + sparkle(24, 110, 3, WHITE, 1))
+    parts = [f'<g class="lk-orbit-back">{pixel_ring(80, 142, 78, 22, 3, PINK)}</g>']
+    parts.append(f'<g transform="translate(5 74) scale({sx:.4f}) skewX(-8) translate(12 0)">'
+                 f'<g class="lk-recap">{recap}</g><g class="lk-year">{year}</g></g>')
+    parts.append(f'<g class="lk-orbit-front">{pixel_ring_front(80, 142, 78, 22, 3, PINK)}</g>')
+    parts += [f'<g class="lk-spark">{sp}</g>' for sp in
+              (sparkle(14, 76, 3, LIME, 2), sparkle(152, 70, 3, WHITE, 1), sparkle(24, 110, 3, WHITE, 1))]
     # The mouse pointer that used to sit here was removed on 6 December 2026: on a phone screen it read as a
     # recording slip. cursor() is kept in case a desktop piece wants it.
     return ''.join(parts)
@@ -316,7 +325,7 @@ def pixel_ring_front(cx, cy, rx, ry, u, color, dash=3, gap=2):
 
 def lockup():
     # The tile in pz-tile.svg is authored at x 37..101 (64 wide); place it centred.
-    tile = f'<svg x="48" y="0" width="64" height="64" viewBox="37 0 64 64">{TILE}</svg>'
+    tile = f'<g class="lk-tile"><svg x="48" y="0" width="64" height="64" viewBox="37 0 64 64">{TILE}</svg></g>'
     body = lockup_body('lk')
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="190" viewBox="0 0 160 190" fill="none" '
             'shape-rendering="crispEdges" role="img" aria-label="PayZapp recap 2026">'
