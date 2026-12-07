@@ -68,7 +68,9 @@
     }));
     // How a sprite sits in its box: [horizontal, vertical] from 0 (left/top) to 1 (right/bottom).
     // Arms keep their fist where it was and are drawn slightly larger.
-    const ANCHOR = { 'l-hand': [1, .5], 'r-hand': [0, .5], handshake: [.5, .5], steam: [.5, 1] };
+    // The calendar is squarer than the original: it sits high enough that the centre of its
+    // page is where the original's was, because the tick is laid over that point.
+    const ANCHOR = { 'l-hand': [1, .5], 'r-hand': [0, .5], handshake: [.5, .5], steam: [.5, 1], calendar: [.5, .3] };
     const GROW = { 'l-hand': 1.1, 'r-hand': 1.1, 'product-iphone': 1.12, 'product-samsung': 1.12, 'product-watch': 1.1 };
     function alphaBox(canvas) {
         const { width: w, height: h } = canvas;
