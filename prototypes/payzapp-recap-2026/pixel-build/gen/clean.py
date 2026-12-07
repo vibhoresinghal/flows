@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn AI-generated pixel-art sheets (gen/raw/sheet-*.png) into true pixel sprites.
+"""Turn AI-generated pixel-art sheets (made in ChatGPT, cash-note style) (gen/raw/sheet-*.png) into true pixel sprites.
 
 Each sheet holds a few sprites on a flat magenta (or transparent) background. For every
 sprite this cuts the background away, finds the sheet's real pixel pitch, and resamples
@@ -17,15 +17,17 @@ RAW = HERE / 'raw'
 
 # Sprites on each sheet in reading order (rows top to bottom, left to right). '_' skips one.
 SHEETS = {
-    'a': ['chai', 'heart', '_', 'trophy'],
-    'b': ['calendar', 'calendar-tick', 'steam', 'smartphone'],
+    'a': ['chai'],
+    'b': ['heart', 'calendar', 'calendar-tick', 'smartphone'],
     'c': ['bubble1', 'bubble2', 'bubble3', 'bubble4'],
-    'd': ['l-hand', 'r-hand', 'handshake'],
-    'e': ['product-iphone', 'product-samsung', 'product-ps5', 'product-speaker'],
-    'f': ['product-watch', 'vehicle-aprilia', 'vehicle-enfield', 'feature-3'],
-    'g': ['vehicle-tiago', 'vehicle-thar', 'vehicle-compass', 'vehicle-byd'],
-    'h': ['vehicle-fortuner', 'vehicle-mercedes', 'vehicle-defender', 'feature-4'],
-    'i': ['feature-2', 'feature-5', 'feature-6'],
+    'd': ['l-hand'],
+    'e': ['r-hand', 'handshake'],
+    'f': ['product-iphone', 'product-samsung', 'product-ps5', 'product-speaker'],
+    'g': ['product-watch', 'vehicle-aprilia', 'vehicle-enfield', 'feature-3'],
+    'h': ['vehicle-tiago', 'vehicle-compass', 'vehicle-byd', 'vehicle-fortuner'],
+    'i': ['vehicle-mercedes', 'vehicle-defender', 'feature-4', 'trophy'],
+    'j': ['feature-2', 'feature-5', 'feature-6', 'steam'],
+    'k': ['vehicle-thar'],
 }
 KEY_DISTANCE = 90      # how close to the background colour counts as background
 COLOURS = 40           # palette size per sprite after clean-up
@@ -146,7 +148,7 @@ def resample(im, mask, box, pitch, phases):
 
 
 def defringe(sprite):
-    """Edge pixels still tinted by the magenta key colour become the navy outline."""
+    """Edge pixels still tinted by the magenta key colour are removed (the art has no outline)."""
     px = sprite.load()
     w, h = sprite.size
     fixes = []
@@ -160,7 +162,7 @@ def defringe(sprite):
             if edge:
                 fixes.append((x, y))
     for x, y in fixes:
-        px[x, y] = (27, 15, 74, 255)
+        px[x, y] = (0, 0, 0, 0)
     return sprite
 
 

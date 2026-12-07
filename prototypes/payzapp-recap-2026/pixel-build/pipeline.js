@@ -66,9 +66,9 @@
         try { GEN[name] = await load(`pixel-build/gen/${name}.png`); } catch { /* fall back to the hand-built sprite */ }
     }));
     // How a sprite sits in its box: [horizontal, vertical] from 0 (left/top) to 1 (right/bottom).
-    // Arms keep their fist where it was and are drawn a little larger, so the sleeve runs off the card edge.
+    // Arms keep their fist where it was and are drawn slightly larger.
     const ANCHOR = { 'l-hand': [1, .5], 'r-hand': [0, .5], handshake: [.5, .5], steam: [.5, 1] };
-    const GROW = { 'l-hand': 1.35, 'r-hand': 1.35, 'product-iphone': 1.12, 'product-samsung': 1.12, 'product-watch': 1.1 };
+    const GROW = { 'l-hand': 1.1, 'r-hand': 1.1, 'product-iphone': 1.12, 'product-samsung': 1.12, 'product-watch': 1.1 };
     function alphaBox(canvas) {
         const { width: w, height: h } = canvas;
         const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
@@ -189,8 +189,8 @@
         if (n === 5) { P.stamp('steam', cx, 262, 120, 3); P.stamp('chai', cx, 166, 262, 5); }
         if (n === 6) {
             // Knuckles just touching, as in the original share art.
-            cx.drawImage(P.render('l-hand', W, H), -50, 24);
-            cx.drawImage(P.render('r-hand', W, H), 50, 24);
+            cx.drawImage(P.render('l-hand', W, H), -64, 24);
+            cx.drawImage(P.render('r-hand', W, H), 64, 24);
             P.stamp('heart', cx, 264, 92, 4);
         }
         return { canvas: c, top: topColor(cx, W, H) };
