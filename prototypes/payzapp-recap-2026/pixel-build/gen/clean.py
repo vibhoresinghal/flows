@@ -19,7 +19,7 @@ RAW = HERE / 'raw'
 # Sprites on each sheet in reading order (rows top to bottom, left to right). '_' skips one.
 SHEETS = {
     'a': ['chai'],
-    'b': ['heart', 'calendar', 'calendar-tick', 'smartphone'],
+    'b': ['heart', '_', 'calendar-tick', 'smartphone'],
     'c': ['bubble1', 'bubble2', 'bubble3', 'bubble4'],
     'd': ['l-hand'],
     'e': ['r-hand', 'handshake'],
@@ -29,6 +29,7 @@ SHEETS = {
     'i': ['vehicle-mercedes', 'vehicle-defender', 'feature-4', 'trophy'],
     'j': ['feature-2', 'feature-5', 'feature-6', 'steam'],
     'k': ['vehicle-thar'],
+    'l': ['calendar'],             # blue-header redo; replaces the calendar on sheet b
 }
 KEY_DISTANCE = 90      # how close to the background colour counts as background
 COLOURS = 40           # palette size per sprite after clean-up
@@ -189,33 +190,7 @@ def taller_phone(im):
     return out
 
 
-def vivid_calendar(im):
-    """The generated calendar is cream on tan, which melts into the peach sky behind it.
-    Give it a periwinkle binder strip and page edge and a whiter page; shapes unchanged."""
-    px = im.load()
-    w, h = im.size
-    if any(px[x, y][3] and px[x, y][2] > px[x, y][0] + 20 for y in range(h) for x in range(w)):
-        return im                                         # already recoloured
-    lerp = lambda a, b, t: tuple(round(a[k] + (b[k] - a[k]) * t) for k in range(3))
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            if not a:
-                continue
-            lum = (r * 3 + g * 6 + b) // 10
-            if max(r, g, b) - min(r, g, b) < 34 and lum < 215:
-                continue                                  # the grey rings
-            if lum >= 236:
-                px[x, y] = (255, 251, 240, a)             # page
-                continue
-            t = max(0, min(1, (lum - 190) / 40))
-            strip = y < h * 0.27
-            px[x, y] = (lerp((122, 130, 222), (168, 176, 245), t) if strip
-                        else lerp((176, 170, 226), (214, 210, 246), t)) + (a,)
-    return im
-
-
-TOUCH_UPS = {'smartphone': taller_phone, 'calendar': vivid_calendar}
+TOUCH_UPS = {'smartphone': taller_phone}
 
 
 def touch_up(names=None):
