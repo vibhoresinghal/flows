@@ -128,7 +128,7 @@
     background: radial-gradient(closest-side, rgba(255, 255, 255, .3), rgba(255, 255, 255, .1) 55%, transparent);
 }
 [data-theme="pixel"] .cover-content .logo-area img {
-    width: min(13.25rem, 76%); margin-top: 0;
+    width: min(11.75rem, 68%); margin-top: 1.75rem;
     filter: drop-shadow(0 4px 0 rgba(27, 15, 74, .45));
 }
 /* No "Prepared exclusively" line on the Pixel-fi cover; hidden (not removed) so the layout stays put. */
