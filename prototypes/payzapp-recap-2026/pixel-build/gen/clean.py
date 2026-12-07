@@ -175,6 +175,56 @@ def tidy(sprite):
     return rgb
 
 
+# ---- Touch-ups applied to cleaned sprites (also runnable alone: clean.py --touch-up) ----
+
+def taller_phone(im):
+    """The generated phone is stubby (46x72). Repeat plain screen rows above and below
+    the QR code so it has a phone's proportions; nothing is stretched or redrawn."""
+    if im.size != (46, 72):
+        return im
+    order = list(range(0, 20)) + list(range(12, 20)) + list(range(20, 60)) + list(range(52, 60)) + list(range(60, 72))
+    out = Image.new('RGBA', (46, len(order)))
+    for y, src in enumerate(order):
+        out.paste(im.crop((0, src, 46, src + 1)), (0, y))
+    return out
+
+
+def vivid_calendar(im):
+    """The generated calendar is cream on tan, which melts into the peach sky behind it.
+    Give it a periwinkle binder strip and page edge and a whiter page; shapes unchanged."""
+    px = im.load()
+    w, h = im.size
+    if any(px[x, y][3] and px[x, y][2] > px[x, y][0] + 20 for y in range(h) for x in range(w)):
+        return im                                         # already recoloured
+    lerp = lambda a, b, t: tuple(round(a[k] + (b[k] - a[k]) * t) for k in range(3))
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            lum = (r * 3 + g * 6 + b) // 10
+            if max(r, g, b) - min(r, g, b) < 34 and lum < 215:
+                continue                                  # the grey rings
+            if lum >= 236:
+                px[x, y] = (255, 251, 240, a)             # page
+                continue
+            t = max(0, min(1, (lum - 190) / 40))
+            strip = y < h * 0.27
+            px[x, y] = (lerp((122, 130, 222), (168, 176, 245), t) if strip
+                        else lerp((176, 170, 226), (214, 210, 246), t)) + (a,)
+    return im
+
+
+TOUCH_UPS = {'smartphone': taller_phone, 'calendar': vivid_calendar}
+
+
+def touch_up(names=None):
+    for name, fix in TOUCH_UPS.items():
+        if names is None or name in names:
+            path = HERE / f'{name}.png'
+            fix(Image.open(path).convert('RGBA')).save(path)
+
+
 SCENES = range(1, 7)            # raw/bg-N.png: full-canvas card backgrounds (1254px square)
 SCENE_GRID = (208, 200)         # art pixels; pipeline.js scales it x3 to the 624x600 card scene
 SCENE_STEP = 6
@@ -250,6 +300,9 @@ def main():
             sprite.save(HERE / f'{name}.png')
             done.append((name, sprite.size))
         print(f'sheet-{key}: pitch {pitch:.2f}px, ' + ', '.join(f'{n} {s[0]}x{s[1]}' for n, s in done[-len([n for n in names if n != "_"]):]))
+    touch_up({name for name, _ in done})
+    if not done:
+        return
     # Contact sheet for review.
     scale, pad = 5, 12
     width = 1500
@@ -265,4 +318,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    touch_up() if '--touch-up' in sys.argv else main()
