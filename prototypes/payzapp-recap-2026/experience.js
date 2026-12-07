@@ -2835,24 +2835,22 @@ function triggerCardEntranceAnimation(questionIndex) {
         }
     }
 
-    // Streak card, Pixel-fi theme: hold the upright row for a beat, then topple it
+    // Streak card, Pixel-fi theme: topple the upright row as the card arrives
     const streakStage = activeCard?.querySelector('.streak-stage');
     if (qData.illustration === 'assets/illustration4.png' && streakStage) {
         const fall = { lean: 0 };
         streakStage.streakFall?.kill();
         poseStreak(streakStage, 0);
-        streakStage.streakFall = gsap.to(fall, {
-            lean: STREAK_REST,
-            duration: 2,
-            delay: 0.9,
-            ease: "power1.in",
-            onUpdate: () => poseStreak(streakStage, fall.lean),
-            onComplete: () => {
-                gsap.to(streakStage.querySelectorAll('.streak-sparkle'), {
-                    opacity: 1, scale: 1, duration: 0.35, stagger: 0.12, ease: "back.out(3)"
-                });
-            }
-        });
+        const pose = () => poseStreak(streakStage, fall.lean);
+        // Starts tipping almost at once, gathers speed down the row, and lands with a
+        // small knock back off the standing dominoes as the sparkles pop.
+        streakStage.streakFall = gsap.timeline({ delay: 0.15 })
+            .to(fall, { lean: STREAK_REST, duration: 0.8, ease: "power1.in", onUpdate: pose })
+            .to(fall, { lean: STREAK_REST - 1.3, duration: 0.1, ease: "power1.out", onUpdate: pose })
+            .to(fall, { lean: STREAK_REST, duration: 0.13, ease: "power1.in", onUpdate: pose })
+            .to(streakStage.querySelectorAll('.streak-sparkle'), {
+                opacity: 1, scale: 1, duration: 0.25, stagger: 0.07, ease: "back.out(3)"
+            }, 0.8);
     }
 
     // Card 5: Chai glass with steam (illustration5.png)
