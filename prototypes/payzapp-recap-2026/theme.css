@@ -119,7 +119,18 @@
 
 /* Flipbook cover */
 [data-theme="pixel"] .cover-content { background: linear-gradient(180deg, #3A2BD8 0%, #6A3BEA 38%, #B34FDF 70%, #FF86C8 100%); }
-[data-theme="pixel"] .cover-content .logo-area img { width: 10.5rem; margin-top: 1.25rem; }
+/* The lockup is the cover: large, lifted off the sky by a hard pixel shadow and a soft
+   light behind it. */
+[data-theme="pixel"] .cover-content .logo-area { position: relative; }
+[data-theme="pixel"] .cover-content .logo-area::before {
+    content: ""; position: absolute; left: 50%; top: 56%; width: 120%; aspect-ratio: 1.25;
+    transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, .3), rgba(255, 255, 255, .1) 55%, transparent);
+}
+[data-theme="pixel"] .cover-content .logo-area img {
+    width: min(13.25rem, 76%); margin-top: 0;
+    filter: drop-shadow(0 4px 0 rgba(27, 15, 74, .45));
+}
 /* No "Prepared exclusively" line on the Pixel-fi cover; hidden (not removed) so the layout stays put. */
 [data-theme="pixel"] .cover-content .user-badge { visibility: hidden; }
 [data-theme="pixel"] .notepad::after { background: #C9B8FF; }
@@ -397,7 +408,9 @@
     background: #C9B8FF;
 }
 /* Pixel binding rings in place of the smooth ones. */
-[data-theme="pixel"] .flipbook-ring { background: url("assets/themes/pixel/rings.svg") center / 100% 100% no-repeat; }
+/* They sit above the cover art, so each ring is seen passing over the top edge and
+   into its hole. */
+[data-theme="pixel"] .flipbook-ring { background: url("assets/themes/pixel/rings.svg") center top / 100% auto no-repeat; z-index: 5; min-height: 46px; }
 [data-theme="pixel"] .flipbook-ring img { visibility: hidden; }
 
 /* Pixel burst from a correct answer (theme.js burst()). Above the "Spot on!" overlay. */

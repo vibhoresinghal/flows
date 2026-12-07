@@ -231,21 +231,19 @@ C_BR = ['....2', '...13', '..243', '.1234', '24334']
 
 
 def cover_parts(w=540, h=600, uid='c'):
-    """Calm composition: one gradient, a dark dither fade at the top, two stepped
-    big-pixel clusters on a diagonal (top-right, bottom-left), a single hill line
-    and three sparkles. The centre stays clear for the wordmark."""
+    """Calm composition: one gradient with a dark dither fade at the top, a light one
+    rising from the bottom, a few faint big pixels near the edges and three sparkles.
+    The middle stays clear for the lockup. (The stepped hill line and the two solid
+    big-pixel clusters were removed on 7 December 2026: they fought the lockup.)"""
     rng = random.Random(3)
-    u = 36
     p = ['<defs>', gradient(f'{uid}-sky', SKY), '</defs>',
          f'<rect width="{w}" height="{h}" fill="url(#{uid}-sky)"/>',
-         dither_band(0, 0, w, 96, 12, '#2A1C9E', .5, 0, rng, .55)]
-    # Top-right: a stepped staircase of big pixels in two colours.
-    p.append(blocks(rng, ['..112', '...12', '....1'], u, [LILAC, LIME], (w - 5 * u, 0), opacity=.9))
-    # One hill line, deep violet with a lime cap.
-    p.append(hills(-12, w, h - 24, 24, rng, VIOLET, LIME,
-                   [2, 2, 2, 3, 3, 3, 4, 4, 3, 3, 2, 2, 2, 3, 3, 4, 4, 4, 3, 3, 2, 2, 2, 2]))
-    # Bottom-left: the mirrored staircase, sitting in front of the hill.
-    p.append(blocks(rng, ['1....', '12...', '221..'], u, [PINK, LIME], (0, h - 3 * u)))
+         dither_band(0, 0, w, 96, 12, '#2A1C9E', .5, 0, rng, .55),
+         dither_band(0, h - 108, w, 108, 12, BLUSH, 0, .5, rng, .4)]
+    faint = [(0, 132, 36), (36, 168, 24), (504, 96, 36), (480, 132, 24), (492, 408, 24),
+             (516, 432, 24), (0, 420, 24), (24, 456, 36), (444, 492, 24), (72, 516, 24)]
+    p.append('<g fill="#FFFFFF" opacity=".1">'
+             + ''.join(f'<rect x="{x}" y="{y}" width="{u}" height="{u}"/>' for x, y, u in faint) + '</g>')
     for x, y, c, s in [(92, 150, LIME, 2), (462, 300, WHITE, 2), (120, 360, WHITE, 1)]:
         p.append(sparkle(x, y, 6, c, s))
     return p
@@ -391,23 +389,29 @@ def paper():
 
 
 def rings():
-    """Pixel binding rings for the flipbook (same 262x34 footprint as the original):
-    a dark stepped hole and a lilac ring with a highlight and shade column."""
+    """Pixel binding rings for the flipbook (262x44: the original's width, a little taller; the
+    cover's top edge is at y=12). Each ring comes up from behind the cover, over its
+    top edge and down into a punched hole: hole first, then a one-cell shadow the ring
+    casts on the cover, then the ring itself with a highlight and a shade column."""
     u = 2
-    hole = ['..111111..', '.11111111.'] + ['1111111111'] * 6 + ['.11111111.', '..111111..']
-    ring = ['.1111.'] + ['111111'] * 13 + ['.1111.']
+    hole = ['...1111...', '.11111111.', '.11111111.'] + ['1111111111'] * 4 + ['.11111111.', '.11111111.', '...1111...']
+    ring = ['.1111.'] + ['111111'] * 14 + ['.1111.']
     out = []
     for k in range(6):
         ox = round(k * 48.45 / u)
-        h = [(ox + x, 7 + y) for y, r in enumerate(hole) for x, c in enumerate(r) if c == '1']
+        h = [(ox + x, 11 + y) for y, r in enumerate(hole) for x, c in enumerate(r) if c == '1']
+        lip = [(x, y) for x, y in h if y >= 20]
         r = [(ox + 2 + x, y) for y, row in enumerate(ring) for x, c in enumerate(row) if c == '1']
-        hi = [(x, y) for x, y in r if x == ox + 3 and 1 <= y <= 12]
-        sh = [(x, y) for x, y in r if x == ox + 6 and 1 <= y <= 13]
-        out.append(f'<path d="{cells_path(h, u)}" fill="#2A1680" fill-opacity=".55"/>'
+        cast = [(ox + 8, y) for y in range(6, 11)]
+        hi = [(x, y) for x, y in r if x == ox + 3 and 1 <= y <= 14]
+        sh = [(x, y) for x, y in r if x == ox + 6 and 1 <= y <= 15]
+        out.append(f'<path d="{cells_path(h, u)}" fill="{INK}"/>'
+                   f'<path d="{cells_path(lip, u)}" fill="#3A2496"/>'
+                   f'<path d="{cells_path(cast, u)}" fill="{INK}" fill-opacity=".35"/>'
                    f'<path d="{cells_path(r, u)}" fill="#DCD0FF"/>'
                    f'<path d="{cells_path(hi, u)}" fill="#FFFFFF"/>'
                    f'<path d="{cells_path(sh, u)}" fill="#A98BFF"/>')
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="262" height="34" viewBox="0 0 262 34" '
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="262" height="44" viewBox="0 0 262 44" '
             'shape-rendering="crispEdges" aria-hidden="true">' + ''.join(out) + '</svg>')
 
 
