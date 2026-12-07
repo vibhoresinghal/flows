@@ -19,7 +19,7 @@ RAW = HERE / 'raw'
 # Sprites on each sheet in reading order (rows top to bottom, left to right). '_' skips one.
 SHEETS = {
     'a': ['chai'],
-    'b': ['heart', '_', 'calendar-tick', 'smartphone'],
+    'b': ['heart', '_', 'calendar-tick', '_'],
     'c': ['bubble1', 'bubble2', 'bubble3', 'bubble4'],
     'd': ['l-hand'],
     'e': ['r-hand', 'handshake'],
@@ -30,7 +30,9 @@ SHEETS = {
     'j': ['feature-2', 'feature-5', 'feature-6', 'steam'],
     'k': ['vehicle-thar'],
     'l': ['calendar'],             # blue-header redo; replaces the calendar on sheet b
+    'm': ['smartphone'],           # tall indigo redo; replaces the phone on sheet b
 }
+FINER = {'m': 2}        # sheets whose real pixel pitch is the detected one divided by this
 KEY_DISTANCE = 90      # how close to the background colour counts as background
 COLOURS = 40           # palette size per sprite after clean-up
 
@@ -178,19 +180,7 @@ def tidy(sprite):
 
 # ---- Touch-ups applied to cleaned sprites (also runnable alone: clean.py --touch-up) ----
 
-def taller_phone(im):
-    """The generated phone is stubby (46x72). Repeat plain screen rows above and below
-    the QR code so it has a phone's proportions; nothing is stretched or redrawn."""
-    if im.size != (46, 72):
-        return im
-    order = list(range(0, 20)) + list(range(12, 20)) + list(range(20, 60)) + list(range(52, 60)) + list(range(60, 72))
-    out = Image.new('RGBA', (46, len(order)))
-    for y, src in enumerate(order):
-        out.paste(im.crop((0, src, 46, src + 1)), (0, y))
-    return out
-
-
-TOUCH_UPS = {'smartphone': taller_phone}
+TOUCH_UPS = {}                     # name -> function(image) -> image; none needed at present
 
 
 def touch_up(names=None):
@@ -265,6 +255,9 @@ def main():
         else:
             raise SystemExit(f'sheet-{key}: expected {len(names)} sprites, found {len(boxes)}: {boxes}')
         _, pitch, phases = best_grid([edge_profile(im, 0), edge_profile(im, 1)])
+        if key in FINER:                                   # detected a multiple of the real pitch
+            pitch /= FINER[key]
+            phases = [ph % pitch for ph in phases]
         for name, box in zip(names, boxes):
             if name == '_':
                 continue
