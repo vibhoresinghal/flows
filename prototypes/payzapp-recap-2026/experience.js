@@ -1952,6 +1952,93 @@ function clearCard(cardElement) {
 }
 
 // New function to render both Front (Illus) and Back (Next Q) of a card
+/* Streak card, Pixel-fi theme: four dominoes stand in line with the three painted into
+   the scene, then topple left to right and come to rest leaning on each other.
+   Units are the scene's art pixels (208x200). Sprites: assets/themes/pixel/streak/
+   (pixel-build/gen/clean.py); pixel-build/pipeline.js draws the same resting pose in
+   the share image, so keep STREAK in step with it. */
+const STREAK = {
+    w: 23, h: 50,                        // a domino's body
+    floor: 156,                          // the row the dominoes stand on
+    pivots: [23, 52.5, 82, 111.5],       // x of each bottom-right corner, where it tips
+    wall: 117.5,                         // left face of the first standing domino
+    sparkles: [[24, 90, 2], [57, 84, 3], [97, 93, 2]]   // x, y, arm width
+};
+
+// How far each domino leans (degrees) once the first leans by `lean`: each is pushed by
+// the top corner of the one before it, and stays upright until that corner reaches it.
+function streakAngles(lean) {
+    const rad = Math.PI / 180, { w, h, pivots } = STREAK;
+    const angles = [lean];
+    for (let i = 0; i < pivots.length - 1; i++) {
+        const a = angles[i] * rad;
+        const reach = h * Math.sin(a) + pivots[i] - pivots[i + 1], rise = h * Math.cos(a);
+        const b = Math.atan2(reach, rise) + Math.asin(Math.min(1, w / Math.hypot(reach, rise)));
+        angles.push(Math.max(0, b / rad));
+    }
+    return angles;
+}
+
+// The lean of the first domino when the last one comes to rest on the standing row.
+const STREAK_REST = (() => {
+    const { h, pivots, wall } = STREAK;
+    const stop = Math.asin((wall - pivots[pivots.length - 1]) / h) * 180 / Math.PI;
+    let lo = 0, hi = 45;
+    for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        if (streakAngles(mid)[pivots.length - 1] < stop) lo = mid; else hi = mid;
+    }
+    return lo;
+})();
+
+function poseStreak(stage, lean) {
+    const angles = streakAngles(lean);
+    stage.querySelectorAll('.streak-domino').forEach(el => {
+        el.style.transform = `rotate(${angles[el.dataset.i].toFixed(2)}deg)`;
+    });
+}
+
+function restStreak(stage) {
+    stage.streakFall?.kill();
+    poseStreak(stage, STREAK_REST);
+    stage.querySelectorAll('.streak-sparkle').forEach(el => gsap.set(el, { opacity: 1, scale: 1 }));
+}
+
+function buildStreakStage(placeholder) {
+    const stage = document.createElement('div');
+    stage.className = 'streak-stage';
+    // First domino last, so it lies on top of the one it leans on.
+    STREAK.pivots.map((x, i) => i).reverse().forEach(i => {
+        const domino = document.createElement('img');
+        domino.src = `assets/themes/pixel/streak/domino-${i + 1}.png`;
+        domino.className = 'streak-domino';
+        domino.dataset.i = i;
+        domino.alt = '';
+        domino.style.left = `${(STREAK.pivots[i] - 24) / 208 * 100}%`;
+        stage.appendChild(domino);
+    });
+    STREAK.sparkles.forEach(([x, y, arm]) => {
+        const sparkle = document.createElement('div');
+        sparkle.className = 'streak-sparkle';
+        sparkle.style.cssText = `left: ${(x - arm * 1.5) / 208 * 100}%; top: ${(y - arm * 1.5) / 200 * 100}%; width: ${arm * 3 / 208 * 100}%;`;
+        gsap.set(sparkle, { opacity: 0, scale: 0 });
+        stage.appendChild(sparkle);
+    });
+    // The scene is a cover-fitted background (centre top); lay the stage exactly over it.
+    const fit = () => {
+        const pw = placeholder.clientWidth, ph = placeholder.clientHeight;
+        if (!pw || !ph) return;
+        const scale = Math.max(pw / 624, ph / 600);
+        stage.style.width = `${624 * scale}px`;
+        stage.style.height = `${600 * scale}px`;
+        stage.style.left = `${(pw - 624 * scale) / 2}px`;
+    };
+    placeholder.appendChild(stage);
+    fit();
+    new ResizeObserver(fit).observe(placeholder);
+    return stage;
+}
+
 function renderCard(cardElement, index) {
     // Handle outro case (index >= questions.length)
     const qData = (index < questions.length) ? questions[index] : null;
@@ -2166,6 +2253,10 @@ function renderCard(cardElement, index) {
 
             illustrationPlaceholder.appendChild(card5Container);
             // Note: Steam elements are created dynamically after entrance animation
+        }
+        // Streak card, Pixel-fi theme: the dominoes that topple (see STREAK)
+        if (qData.illustration === 'assets/illustration4.png' && document.documentElement.dataset.theme === 'pixel') {
+            buildStreakStage(illustrationPlaceholder);
         }
         // Set trivia text - FORCE update
         const triviaTextEl = cardElement.querySelector('.trivia-text');
@@ -2744,6 +2835,26 @@ function triggerCardEntranceAnimation(questionIndex) {
         }
     }
 
+    // Streak card, Pixel-fi theme: hold the upright row for a beat, then topple it
+    const streakStage = activeCard?.querySelector('.streak-stage');
+    if (qData.illustration === 'assets/illustration4.png' && streakStage) {
+        const fall = { lean: 0 };
+        streakStage.streakFall?.kill();
+        poseStreak(streakStage, 0);
+        streakStage.streakFall = gsap.to(fall, {
+            lean: STREAK_REST,
+            duration: 2,
+            delay: 0.9,
+            ease: "power1.in",
+            onUpdate: () => poseStreak(streakStage, fall.lean),
+            onComplete: () => {
+                gsap.to(streakStage.querySelectorAll('.streak-sparkle'), {
+                    opacity: 1, scale: 1, duration: 0.35, stagger: 0.12, ease: "back.out(3)"
+                });
+            }
+        });
+    }
+
     // Card 5: Chai glass with steam (illustration5.png)
     if (qData.illustration === 'assets/illustration5.png') {
         const card5Container = document.getElementById('card5-overlay-container');
@@ -3202,6 +3313,10 @@ function renderCardWithAnswerState(cardElement, index) {
 
     // Use the full renderCard function to get all illustrations and animations
     renderCard(cardElement, index);
+
+    // An answered streak card shows its dominoes already fallen
+    const streakStage = cardElement.querySelector('.streak-stage');
+    if (streakStage) restStreak(streakStage);
 
     // Now ensure trivia is visible (since this is an answered question)
     const triviaTextEl = cardElement.querySelector('.trivia-text');

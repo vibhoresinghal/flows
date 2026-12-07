@@ -190,6 +190,116 @@ def touch_up(names=None):
             fix(Image.open(path).convert('RGBA')).save(path)
 
 
+# ---- Streak card: parts for the domino topple animation ----
+# The generated scene has seven dominoes baked in: four fallen on the left (drawn smaller
+# than the rest), three standing. The card instead shows the four as real sprites that
+# start upright and topple (experience.js; pipeline.js draws them fallen in the share
+# image). So this takes the fallen four and their sparkles out of scene-4.png, keeping
+# their floor shadow, and makes four upright sprites from a standing domino.
+# Safe to run again on an already-edited scene.
+STREAK_DIR = HERE.parent.parent / 'assets' / 'themes' / 'pixel' / 'streak'
+STREAK_STANDING = (117, 105, 142, 157)        # one standing domino in scene-4 (art pixels)
+STREAK_CLEAR = (0, 78, 116, 164)              # the fallen four with their sparkles
+STREAK_FLOOR = 155                            # from this row down their shadow is kept
+STREAK_PIPS = [(1, 2), (2, 3), (3, 4), (4, 4)]   # pips on the (top, bottom) half, left to right
+
+
+def streak_parts():
+    path = HERE / 'scene-4.png'
+    scene = Image.open(path).convert('RGB')
+    W, H = scene.size
+    px = scene.load()
+    STREAK_DIR.mkdir(parents=True, exist_ok=True)
+    cream = lambda p: p[0] > 225 and p[1] > 205 and p[0] >= p[2] and p[0] - p[2] < 45
+
+    # The wall and floor are one colour per row, so a row's own right-edge colour erases
+    # anything above the floor line. On the floor only the dominoes go; where they stood
+    # becomes shadow.
+    x0, y0, x1, y1 = STREAK_CLEAR
+    shadow = px[STREAK_STANDING[0] + 12, STREAK_STANDING[3] - 1]
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if y < STREAK_FLOOR:
+                px[x, y] = px[W - 1, y]
+            elif px[x, y][0] > 212:                      # domino or its soft edge
+                px[x, y] = shadow
+    scene.save(path)
+
+    # A blank upright domino: the standing one, cut out along its cream silhouette, pips painted over.
+    bx0, by0, bx1, by1 = STREAK_STANDING
+    w, h = bx1 - bx0, by1 - by0
+    purple = lambda p: p[1] < 220 and p[2] >= 212      # pips and the divider, not the shaded edge
+    body = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    bp = body.load()
+    rows = []
+    for y in range(h):
+        xs = [x for x in range(w) if cream(px[bx0 + x, by0 + y])]
+        rows.append((min(xs), max(xs)) if xs else None)
+    solid = [y for y, r in enumerate(rows) if r and r[1] - r[0] > w * 0.5]
+    top, bottom = solid[0], solid[-1]
+    edge = sorted(r[1] for r in rows if r)[len(solid) // 2]      # the usual right edge
+    rows = [r and (r[0], min(r[1], edge)) for r in rows]
+    for y in range(top, bottom + 1):
+        lo, hi = rows[y]
+        for x in range(lo, hi + 1):
+            bp[x, y] = px[bx0 + x, by0 + y] + (255,)
+    left = sorted(r[0] for r in rows if r)[len(solid) // 2]
+    for y in range(top + 4, bottom - 3):                 # straight sides: close any notch
+        for x in range(left, edge + 1):
+            if not bp[x, y][3]:
+                bp[x, y] = bp[x, y - 1]
+    marks = [(x, y) for y in range(h) for x in range(w) if bp[x, y][3] and purple(bp[x, y])]
+    # The divider is the one row of marks that runs most of the width; everything else is a pip.
+    per_row = {}
+    for x, y in marks:
+        per_row.setdefault(y, []).append(x)
+    divider = {y for y, xs in per_row.items() if max(xs) - min(xs) > w * 0.55 and len(xs) > w * 0.5}
+    pips = [(x, y) for x, y in marks if y not in divider]
+    mid = sum(divider) / len(divider)
+
+    # One pip to stamp: the top-left cluster.
+    first = min(pips, key=lambda p: p[0] + p[1])
+    cluster, todo, pipset = set(), [first], set(pips)
+    while todo:
+        q = todo.pop()
+        if q in cluster or q not in pipset:
+            continue
+        cluster.add(q)
+        todo += [(q[0] + dx, q[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+    cx = sum(x for x, _ in cluster) / len(cluster)
+    cy = sum(y for _, y in cluster) / len(cluster)
+    stamp = [(x - round(cx), y - round(cy), bp[x, y]) for x, y in cluster]
+    # Paint the pips out with their row's face colour, one pixel wider to take their soft edges.
+    grown = {(x + ox, y + oy) for x, y in pips for ox in (-1, 0, 1) for oy in (-1, 0, 1)}
+    for y in {y for _, y in grown} - divider:
+        plain = [bp[x, y] for x in range(rows[y][0] + 2, rows[y][1] - 3) if (x, y) not in grown]
+        fill = max(set(plain), key=plain.count)
+        for x in range(rows[y][0] + 2, rows[y][1] - 3):
+            if (x, y) in grown:
+                bp[x, y] = fill
+
+    centre_x = (rows[top + 6][0] + rows[top + 6][1]) / 2
+    dx = centre_x - cx                                   # pip columns sit this far from the centre line
+
+    def spots(n, y_from, y_to):
+        yc = (y_from + y_to) / 2
+        dy = (y_to - y_from) * 0.27
+        tl, tr = (centre_x - dx, yc - dy), (centre_x + dx, yc - dy)
+        bl, br = (centre_x - dx, yc + dy), (centre_x + dx, yc + dy)
+        return {1: [(centre_x, yc)], 2: [bl, tr], 3: [bl, (centre_x, yc), tr], 4: [tl, tr, bl, br]}[n]
+
+    for i, (upper, lower) in enumerate(STREAK_PIPS, 1):
+        tile = body.copy()
+        tp = tile.load()
+        for sx, sy in spots(upper, top + 2, mid - 1) + spots(lower, mid + 1, bottom - 2):
+            for ox, oy, colour in stamp:
+                x, y = round(sx) + ox, round(sy) + oy
+                if 0 <= x < w and 0 <= y < h and tp[x, y][3]:
+                    tp[x, y] = colour
+        tile.crop((0, top, w, bottom + 1)).save(STREAK_DIR / f'domino-{i}.png')
+    return w, bottom - top + 1
+
+
 SCENES = range(1, 7)            # raw/bg-N.png: full-canvas card backgrounds (1254px square)
 SCENE_GRID = (208, 200)         # art pixels; pipeline.js scales it x3 to the 624x600 card scene
 SCENE_STEP = 6
@@ -240,6 +350,7 @@ def main():
     for n in SCENES:
         if (RAW / f'bg-{n}.png').exists():
             print(f'scene-{n}: {SCENE_GRID[0]}x{SCENE_GRID[1]}, top {scene(n)}')
+    print('streak parts: scene-4 cleared, four upright dominoes, each %dx%d' % streak_parts())
     done = []
     for key, names in SHEETS.items():
         if not (RAW / f'sheet-{key}.png').exists():

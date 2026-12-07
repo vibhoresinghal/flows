@@ -505,3 +505,12 @@
    steam) sit up on the table top instead of at the card's bottom edge. */
 [data-theme="pixel"] .chai-overlay { bottom: 9%; }
 [data-theme="pixel"] [id^="card5-steam-wrapper"] { margin-top: -9%; }
+
+/* Streak card: the dominoes that topple (experience.js STREAK). The stage is laid over
+   the scene by script; everything inside is placed in the scene's 208x200 art pixels. */
+.streak-stage { position: absolute; top: 0; pointer-events: none; }
+.streak-domino { position: absolute; top: 53%; width: 12.0192%; height: 25%; transform-origin: 96% 100%; }
+.streak-sparkle {
+    position: absolute; aspect-ratio: 1; background: #FFFDF4;
+    clip-path: polygon(33.4% 0, 66.6% 0, 66.6% 33.4%, 100% 33.4%, 100% 66.6%, 66.6% 66.6%, 66.6% 100%, 33.4% 100%, 33.4% 66.6%, 0 66.6%, 0 33.4%, 33.4% 33.4%);
+}
