@@ -500,3 +500,8 @@
 [data-theme="pixel"] .px-viz-months i { background: rgba(27, 15, 74, .14); }
 [data-theme="pixel"] .px-viz i { box-shadow: none; }
 [data-theme="pixel"] .px-summary--bottom .outro-message { color: rgba(27, 15, 74, .68); text-shadow: none; font-weight: 600; }
+
+/* Chai card: the pixel scene has a table across the bottom, so the glass (and its
+   steam) sit up on the table top instead of at the card's bottom edge. */
+[data-theme="pixel"] .chai-overlay { bottom: 9%; }
+[data-theme="pixel"] [id^="card5-steam-wrapper"] { margin-top: -9%; }

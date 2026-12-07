@@ -5,7 +5,7 @@
  },
  "assets/illustration2.png": {
   "file": "assets/themes/pixel/px/illustration2.png",
-  "top": "#FCF0C0"
+  "top": "#FCF0C6"
  },
  "assets/illustration3.png": {
   "file": "assets/themes/pixel/px/illustration3.png",
@@ -128,7 +128,7 @@
  },
  "assets/share-illustration2.png": {
   "file": "assets/themes/pixel/px/share-illustration2.png",
-  "top": "#FCF0C0"
+  "top": "#FCF0C6"
  },
  "assets/share-illustration3.png": {
   "file": "assets/themes/pixel/px/share-illustration3.png",
