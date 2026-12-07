@@ -4,8 +4,9 @@
    card's page from the top edge of its art.
 
    Kinds of input:
-   - scene:  the six card backgrounds are hand-drawn pixel scenes (SVGs made by
-             build-pixel-art.py) rasterised at the original size;
+   - scene:  the six card backgrounds are pixel-build/gen/scene-N.png (AI-generated in the
+             cash note's soft style, resampled to a 208x200 grid by gen/clean.py) scaled
+             x3 to the original size; the flat colour of their top rows colours the page;
    - drawn:  every card object except the cash note is a pixel sprite placed over the
              original's bounds at the original size. The art is pixel-build/gen/<name>.png
              (AI-generated sheets cleaned to a true pixel grid by gen/clean.py); the
@@ -25,7 +26,7 @@
 
     const PIXEL_ART = {};
     [1, 2, 3, 4, 5, 6].forEach(n => {
-        PIXEL_ART[`assets/illustration${n}.png`] = { scene: `assets/themes/pixel/scenes/scene${n}.svg` };
+        PIXEL_ART[`assets/illustration${n}.png`] = { scene: `pixel-build/gen/scene-${n}.png` };
     });
     // Cash note: flat art, posterised in 6 px blocks (the look the user signed off).
     PIXEL_ART['assets/currency-note.png'] = obj(6);
@@ -176,7 +177,7 @@
             P.stamp('trophy', cx, 180, 150, 6);
             return { canvas: c, top: topColor(cx, W, H) };
         }
-        cx.drawImage(await load(`assets/themes/pixel/scenes/scene${n}.svg`), 0, 0, W, H);
+        cx.drawImage(await load(`pixel-build/gen/scene-${n}.png`), 0, 0, W, H);
         const frame = name => cx.drawImage(P.render(name, W, H), 0, 0);
 
         if (n === 1) cx.drawImage(pixelated(await load('assets/currency-note.png'), obj(6)).canvas, 0, 0);
@@ -186,12 +187,13 @@
                 .forEach(([name, x, y]) => P.stamp(name, cx, x, y, 2));
         }
         if (n === 3) { P.stamp('calendar', cx, 180, 232, 5); P.stamp('calendar-tick', cx, 250, 330, 4); }
-        if (n === 5) { P.stamp('steam', cx, 262, 120, 3); P.stamp('chai', cx, 166, 262, 5); }
+        // The glass stands on the table top of the scene, not on its front edge.
+        if (n === 5) { P.stamp('steam', cx, 262, 80, 3); P.stamp('chai', cx, 166, 222, 5); }
         if (n === 6) {
             // Knuckles just touching, as in the original share art.
-            cx.drawImage(P.render('l-hand', W, H), -64, 24);
-            cx.drawImage(P.render('r-hand', W, H), 64, 24);
-            P.stamp('heart', cx, 264, 92, 4);
+            cx.drawImage(P.render('l-hand', W, H), -64, -4);
+            cx.drawImage(P.render('r-hand', W, H), 64, -4);
+            P.stamp('heart', cx, 264, 72, 4);
         }
         return { canvas: c, top: topColor(cx, W, H) };
     }

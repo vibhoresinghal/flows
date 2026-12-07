@@ -1,27 +1,27 @@
 {
  "assets/illustration1.png": {
   "file": "assets/themes/pixel/px/illustration1.png",
-  "top": "#BDEFFF"
+  "top": "#A2D2FC"
  },
  "assets/illustration2.png": {
   "file": "assets/themes/pixel/px/illustration2.png",
-  "top": "#FFF3C4"
+  "top": "#FCF0C0"
  },
  "assets/illustration3.png": {
   "file": "assets/themes/pixel/px/illustration3.png",
-  "top": "#E9FBB0"
+  "top": "#F0F6D8"
  },
  "assets/illustration4.png": {
   "file": "assets/themes/pixel/px/illustration4.png",
-  "top": "#F3EEFF"
+  "top": "#E4D2FC"
  },
  "assets/illustration5.png": {
   "file": "assets/themes/pixel/px/illustration5.png",
-  "top": "#FFE3F1"
+  "top": "#FCD8DE"
  },
  "assets/illustration6.png": {
   "file": "assets/themes/pixel/px/illustration6.png",
-  "top": "#BDEFFF"
+  "top": "#BACCFC"
  },
  "assets/currency-note.png": {
   "file": "assets/themes/pixel/px/currency-note.png"
@@ -124,27 +124,27 @@
  },
  "assets/share-illustration1.png": {
   "file": "assets/themes/pixel/px/share-illustration1.png",
-  "top": "#BDEFFF"
+  "top": "#A2D2FC"
  },
  "assets/share-illustration2.png": {
   "file": "assets/themes/pixel/px/share-illustration2.png",
-  "top": "#FFF3C4"
+  "top": "#FCF0C0"
  },
  "assets/share-illustration3.png": {
   "file": "assets/themes/pixel/px/share-illustration3.png",
-  "top": "#E9FBB0"
+  "top": "#F0F6D8"
  },
  "assets/share-illustration4.png": {
   "file": "assets/themes/pixel/px/share-illustration4.png",
-  "top": "#F3EEFF"
+  "top": "#E4D2FC"
  },
  "assets/share-illustration5.png": {
   "file": "assets/themes/pixel/px/share-illustration5.png",
-  "top": "#FFE3F1"
+  "top": "#FCD8DE"
  },
  "assets/share-illustration6.png": {
   "file": "assets/themes/pixel/px/share-illustration6.png",
-  "top": "#BDEFFF"
+  "top": "#BACCFC"
  },
  "assets/share-illustration-final.png": {
   "file": "assets/themes/pixel/px/share-illustration-final.png",

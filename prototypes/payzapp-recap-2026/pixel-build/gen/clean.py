@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Turn AI-generated pixel-art sheets (made in ChatGPT, cash-note style) (gen/raw/sheet-*.png) into true pixel sprites.
+"""Turn AI-generated pixel art (made in ChatGPT, cash-note style) into true pixel art:
+sprite sheets (gen/raw/sheet-*.png) and full card backgrounds (gen/raw/bg-N.png, see scene()).
 
 Each sheet holds a few sprites on a flat magenta (or transparent) background. For every
 sprite this cuts the background away, finds the sheet's real pixel pitch, and resamples
@@ -174,9 +175,60 @@ def tidy(sprite):
     return rgb
 
 
+SCENES = range(1, 7)            # raw/bg-N.png: full-canvas card backgrounds (1254px square)
+SCENE_GRID = (208, 200)         # art pixels; pipeline.js scales it x3 to the 624x600 card scene
+SCENE_STEP = 6
+
+
+def scene(n):
+    """A full-canvas background resampled to a fixed pixel grid (the generator's own
+    grid is not regular enough to detect), with a single flat colour across the top
+    so the card page above it can take that colour and the join disappears."""
+    im = Image.open(RAW / f'bg-{n}.png').convert('RGB')
+    cols, rows = SCENE_GRID
+    W, H = im.size
+    keep = round(W * rows / cols)                    # crop the empty top to the card's 624:600
+    im = im.crop((0, H - keep, W, H))
+    W, H = im.size
+    out = Image.new('RGB', (cols, rows))
+    src, dst = im.load(), out.load()
+    cw, ch = W / cols, H / rows
+    for j in range(rows):
+        for i in range(cols):
+            xs = range(int(i * cw + cw * .25), min(W, int((i + 1) * cw - cw * .25) + 1))
+            ys = range(int(j * ch + ch * .25), min(H, int((j + 1) * ch - ch * .25) + 1))
+            px = [src[x, y] for y in ys for x in xs]
+            mid = len(px) // 2
+            dst[i, j] = tuple(sorted(p[k] for p in px)[mid] for k in range(3))
+    # Steady colour steps without a shared palette, which would starve the small details.
+    out = out.point(lambda v: min(255, (v + SCENE_STEP // 2) // SCENE_STEP * SCENE_STEP))
+    dst = out.load()
+    # Flat top: the most common colour of the first rows, carried down until a row
+    # is mostly something else.
+    counts = {}
+    for j in range(8):
+        for i in range(cols):
+            counts[dst[i, j]] = counts.get(dst[i, j], 0) + 1
+    top = max(counts, key=counts.get)
+    near = lambda c: sum(abs(a - b) for a, b in zip(c, top)) <= 14
+    for j in range(rows // 3):
+        if sum(near(dst[i, j]) for i in range(cols)) < cols * 0.9:
+            break
+        for i in range(cols):
+            if near(dst[i, j]):
+                dst[i, j] = top
+    out.save(HERE / f'scene-{n}.png')
+    return '#%02X%02X%02X' % top
+
+
 def main():
+    for n in SCENES:
+        if (RAW / f'bg-{n}.png').exists():
+            print(f'scene-{n}: {SCENE_GRID[0]}x{SCENE_GRID[1]}, top {scene(n)}')
     done = []
     for key, names in SHEETS.items():
+        if not (RAW / f'sheet-{key}.png').exists():
+            continue
         im = Image.open(RAW / f'sheet-{key}.png').convert('RGBA')
         mask = opaque_mask(im)
         # Loose parts of a sprite (a coin, steam wisps) are joined by growing the mask; use the

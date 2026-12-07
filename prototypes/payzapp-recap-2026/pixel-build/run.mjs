@@ -1,7 +1,7 @@
 // Builds the Pixel-fi art: node pixel-build/run.mjs  (from the flow folder)
 // Serves the flow folder locally, opens pixel-build/index.html in headless Chrome,
 // runs window.buildPixelAssets() and writes assets/themes/pixel/px/*.png plus
-// manifest.json. Run python build-pixel-art.py first if the scenes changed.
+// manifest.json. The card scenes come from pixel-build/gen/scene-N.png (see gen/clean.py).
 // Chrome path: CHROME env var, else the usual Windows / macOS / Linux locations.
 import fs from 'node:fs';
 import http from 'node:http';
