@@ -2,7 +2,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 // This script's own release tag (experience.html: experience.js?v=…). Art this script
 // adds itself carries it, so a phone holding an older theme.js in its cache can't pair
 // new code with old pictures.
-const APP_VERSION = (document.currentScript && new URL(document.currentScript.src, location.href).searchParams.get('v')) || '';
+const APP_VERSION = (typeof document !== 'undefined' && document.currentScript && new URL(document.currentScript.src, location.href).searchParams.get('v')) || '';
 const appVersioned = url => (APP_VERSION ? `${url}?v=${APP_VERSION}` : url);
 const requestedScene = new URLSearchParams(window.location.search).get('scene');
 const recapScene = ['intro', 'quiz', 'power', 'inactive', 'summary'].includes(requestedScene) ? requestedScene : 'intro';
