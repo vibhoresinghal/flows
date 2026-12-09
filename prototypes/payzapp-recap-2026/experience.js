@@ -2187,7 +2187,7 @@ function buildStreakStage(placeholder) {
     // First domino last, so it lies on top of the one it leans on.
     STREAK.pivots.map((x, i) => i).reverse().forEach(i => {
         const domino = document.createElement('img');
-        domino.src = `assets/themes/pixel/streak/domino-${i + 1}.png`;
+        domino.src = RecapTheme.versioned(`assets/themes/pixel/streak/domino-${i + 1}.png`);
         domino.className = 'streak-domino';
         domino.dataset.i = i;
         domino.alt = '';

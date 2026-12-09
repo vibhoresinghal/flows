@@ -30,7 +30,11 @@
     root.style.setProperty('--blue-dark', theme.base);
     root.style.setProperty('--theme-accent', theme.accent);
 
-    const asset = name => `assets/themes/${id}/${name}`;
+    // The release tag on this script's own URL (experience.html: theme.js?v=…) is put on
+    // the theme art too, so phones fetch changed pictures instead of keeping cached ones.
+    const VERSION = (document.currentScript && new URL(document.currentScript.src, location.href).searchParams.get('v')) || '';
+    const versioned = url => (VERSION ? `${url}?v=${VERSION}` : url);
+    const asset = name => versioned(`assets/themes/${id}/${name}`);
     const rand = (min, max) => Math.random() * (max - min) + min;
 
     /* Pixel-fi: stepped-twinkle pixel sparkles and slow-drifting big pixels. */
@@ -71,7 +75,7 @@
        asset, the pixel file is shown instead. Originals stay untouched. */
     const pixelMap = new Map();
     const topColors = new Map();
-    const MANIFEST = 'assets/themes/pixel/px/manifest.json';
+    const MANIFEST = versioned('assets/themes/pixel/px/manifest.json');
 
     function toHsl(hex) {
         const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -121,11 +125,11 @@
     const ready = !theme.pixelate ? Promise.resolve() :
         fetch(MANIFEST).then(r => r.json()).then(manifest => {
             for (const [src, { file, top }] of Object.entries(manifest)) {
-                pixelMap.set(src, file);
+                pixelMap.set(src, versioned(file));
                 if (top) topColors.set(src, top);
             }
             // Warm the cache for the card art so the first flips never wait.
-            Object.values(manifest).forEach(({ file }) => { new Image().src = file; });
+            Object.values(manifest).forEach(({ file }) => { new Image().src = versioned(file); });
         }).catch(() => { /* Without the manifest the original art is shown. */ }).then(() => {
             sweep(document.documentElement);
             new MutationObserver(records => {
@@ -217,6 +221,7 @@
 
     window.RecapTheme = {
         id,
+        versioned,
         label: theme.label,
         summary: !!theme.summary,
         /* Theme moments: 'correct' / 'wrong' with the tapped element. No-op elsewhere. */
