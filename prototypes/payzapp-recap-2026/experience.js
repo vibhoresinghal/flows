@@ -910,6 +910,13 @@ const stage = document.querySelector('.stage');
 const bookFrame = document.querySelector('.book-frame');
 const replayBtn = document.getElementById('replay-btn');
 
+// Next-card cue option and demo mode (see NEXT-CARD CUE OPTIONS below).
+const NEXT_PARAMS = new URLSearchParams(location.search);
+const NEXT_STYLE = ['button', 'peel', 'tap'].includes(NEXT_PARAMS.get('next')) ? NEXT_PARAMS.get('next') : 'current';
+const NEXT_DEMO = NEXT_PARAMS.get('demo') === '1';
+const NEXT_DELAY = 3500;
+document.body.dataset.next = NEXT_STYLE;
+
 /* ---------- One scaling rule for every screen ----------
    The flipbook has one fixed design size and is never reflowed: 312 × 640 CSS px
    open, 312 × 320 closed (the cover). Every device gets that same layout,
@@ -950,7 +957,9 @@ function fitBook() {
     const safe = safeArea();
     const clamp = s => Math.min(BOOK.max, Math.max(BOOK.min, s));
     const widthScale = vw / BOOK.refWidth;
-    const bottomRoom = (vh > 820 ? 56 : 20) + safe.bottom;
+    // Room under the open book: the "Swipe up" hint (tall screens only) or the chosen next-card cue.
+    const cueRoom = { button: 76, peel: 52, tap: 52 }[NEXT_STYLE];
+    const bottomRoom = (cueRoom ?? (vh > 820 ? 56 : 20)) + safe.bottom;
     const openScale = clamp(Math.min(widthScale, (vh - BOOK.topBar - safe.top - bottomRoom) / (BOOK.open + BOOK.pages)));
     const coverTop = vh <= 620 ? 76 : Math.min(140, Math.max(88, vh * 0.14));
     const coverBottom = Math.max(24, safe.bottom);
@@ -998,9 +1007,70 @@ let isReturningToIntro = false;
 let peepTimeline;
 let bottomHalfNudgeTimeline;
 
+// ========== NEXT-CARD CUE OPTIONS ==========
+/* How the reader learns to move to the next card, chosen with ?next=:
+     current  the original: card wobble, faint top bar, "Swipe up for next" only
+              on tall screens, auto-flip 5 s after the trivia finishes typing
+     button   a lime "Next" button under the book that fills up as the countdown runs
+     peel     the page's bottom corner curls up, "Tap to turn the page" under the book
+     tap      a bold story-style bar across the top of the page, tap anywhere for next
+   Every new option starts the countdown as soon as the trivia starts (not after it
+   finishes), runs it for NEXT_DELAY and lets the reader tap at any moment.
+   ?demo=1 answers each card by itself so the options can be compared hands-free.
+   (The settings themselves are read near the top of the file, before the book is sized.) */
+
+const nextCue = (() => {
+    if (NEXT_STYLE === 'current') return null;
+    const el = document.createElement('div');
+    el.id = 'next-cue';
+    el.className = `next-cue next-cue--${NEXT_STYLE}`;
+    const ripple = '<span class="next-cue-tap" aria-hidden="true"><i></i></span>';
+    el.innerHTML = NEXT_STYLE === 'button'
+        ? `<button type="button" class="next-cue-btn" aria-label="Next card"><span class="next-cue-fill"></span><span class="next-cue-label">Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`
+        : `<button type="button" class="next-cue-chip" aria-label="Next card">${ripple}<span>${NEXT_STYLE === 'peel' ? 'Tap to turn the page' : 'Tap anywhere to continue'}</span></button>`;
+    el.style.setProperty('--next-delay', `${NEXT_DELAY}ms`);
+    document.body.appendChild(el);
+    el.addEventListener('click', e => { e.stopPropagation(); document.getElementById('gesture-zone')?._onClickHandler?.(); });
+    return el;
+})();
+let pagePeelTimeline = null;
+function showNextCue() {
+    if (!nextCue) return;
+    nextCue.classList.remove('is-counting');
+    void nextCue.offsetWidth; // restart the fill animation
+    nextCue.classList.add('is-visible', 'is-counting');
+    if (NEXT_STYLE === 'peel' && activeCard && !reducedMotion) {
+        activeCard.querySelector('.page-peel')?.remove();
+        const peel = document.createElement('div');
+        peel.className = 'page-peel';
+        activeCard.appendChild(peel);
+        pagePeelTimeline?.kill();
+        pagePeelTimeline = gsap.timeline({ repeat: -1, repeatDelay: 0.7 })
+            .fromTo(peel, { '--peel': '0px' }, { '--peel': '56px', duration: 0.45, ease: 'power2.out' })
+            .to(peel, { '--peel': '0px', duration: 0.55, ease: 'power2.inOut' }, '+=0.25');
+    }
+}
+function hideNextCue() {
+    if (!nextCue) return;
+    nextCue.classList.remove('is-visible', 'is-counting');
+    pagePeelTimeline?.kill();
+    pagePeelTimeline = null;
+    document.querySelectorAll('.page-peel').forEach(el => el.remove());
+}
+// Demo mode: pick the right answer by itself a moment after the options appear.
+function demoAnswer() {
+    if (!NEXT_DEMO) return;
+    const index = currentQuestionIndex;
+    setTimeout(() => {
+        if (index !== currentQuestionIndex || hasAnsweredCurrentQuestion || isFlipping) return;
+        const btns = topContent?.querySelectorAll('.options-container .option-btn');
+        btns?.[questions[index]?.correctIndex ?? 0]?.click();
+    }, 1800);
+}
+
 // ========== AUTO-FLIP TIMER ==========
 let autoFlipTimer = null;
-const AUTO_FLIP_DELAY = 5000; // 3 seconds
+const AUTO_FLIP_DELAY = NEXT_STYLE === 'current' ? 5000 : NEXT_DELAY;
 
 function startAutoFlipTimer() {
     if (document.hidden || reducedMotion) return;
@@ -1024,6 +1094,7 @@ function startAutoFlipTimer() {
         gsap.to(progressContainer, { opacity: 1, duration: 0.2 });
 
         // Start animation after a tiny delay to ensure reset
+        progressBar.style.animationDuration = `${AUTO_FLIP_DELAY}ms`;
         setTimeout(() => {
             progressBar.classList.add('animating');
         }, 50);
@@ -1054,6 +1125,7 @@ function stopAutoFlipTimer() {
         progressBar.style.width = '0%';
         gsap.to(progressContainer, { opacity: 0, duration: 0.2 });
     }
+    hideNextCue();
 }
 
 // Utility function to add click scale animation to elements
@@ -1735,6 +1807,7 @@ function animateTopContent() {
     setTimeout(() => {
         enableFlipInteraction(false); // false = don't show hint
     }, 300);
+    demoAnswer();
 }
 
 // Function to update carousel indicator
@@ -2638,6 +2711,10 @@ function showTriviaAndEnableFlip() {
     triviaEl.classList.remove('opacity-0');
     gsap.set(triviaEl, { opacity: 1 }); // Make parent visible
 
+    // New next-card cues: the countdown and tap start with the trivia, not after it.
+    const cueEarly = NEXT_STYLE !== 'current';
+    if (cueEarly) enableFlipInteraction();
+
     if (triviaText && triviaText.trim()) {
         // Split trivia into words and create staggered animation
         const words = triviaText.trim().split(' ');
@@ -2674,12 +2751,12 @@ function showTriviaAndEnableFlip() {
                 ease: "power2.out",
                 onComplete: () => {
                     // Enable gesture zone only after trivia animation completes
-                    enableFlipInteraction();
+                    if (!cueEarly) enableFlipInteraction();
                 }
             });
         } else {
             // No words to animate, enable immediately
-            enableFlipInteraction();
+            if (!cueEarly) enableFlipInteraction();
         }
     } else {
         // Fallback: simple fade-in if no text or animation fails
@@ -2688,7 +2765,7 @@ function showTriviaAndEnableFlip() {
             duration: 0.3,
             onComplete: () => {
                 // Enable gesture zone after fade-in completes
-                enableFlipInteraction();
+                if (!cueEarly) enableFlipInteraction();
             }
         });
     }
@@ -3975,23 +4052,29 @@ function enableFlipInteraction(showHint = true) {
 
     // Only show hint and start nudge if showHint is true (after answering)
     if (showHint) {
-        gsap.to(swipeHint, { opacity: 1, duration: 0.5 });
+        if (NEXT_STYLE === 'current') gsap.to(swipeHint, { opacity: 1, duration: 0.5 });
 
         // Start the bottom half nudge animation to encourage swiping
-        if (!isOutroState) {
+        // (the button option keeps it; the peel and tap options have their own cue)
+        if (!isOutroState && (NEXT_STYLE === 'current' || NEXT_STYLE === 'button')) {
             startBottomHalfNudge();
         }
 
         // Start auto-flip timer (only after answering, not on initial question load)
         startAutoFlipTimer();
+        // Show the chosen next-card cue after the timer (starting the timer clears the cue).
+        if (!isOutroState) showNextCue();
     }
 
     // Enable interaction on the zone only after trivia animation completes
     gestureZone.style.pointerEvents = 'auto';
     gestureZone.style.touchAction = 'auto';
+    // Tap option: once answered, the whole screen under the top bar turns the page.
+    gestureZone.classList.toggle('gesture-zone--full', NEXT_STYLE === 'tap' && showHint);
 
     // Click Handler - check outro state dynamically
     const onClick = () => {
+        if (gestureZone._swallowClick) { gestureZone._swallowClick = false; return; }
         const inOutro = currentQuestionIndex >= questions.length;
         if (inOutro) {
             returnToIntro();
@@ -4009,6 +4092,15 @@ function enableFlipInteraction(showHint = true) {
         const touchEndY = e.changedTouches[0].screenY;
         const swipeDistance = touchStartY - touchEndY;
         // Lower threshold and start flip immediately on swipe detection
+        if (NEXT_STYLE === 'tap' && swipeDistance < -50) { // Swipe down over the page goes back
+            const prevAnswered = currentQuestionIndex > 0 && userAnswers[currentQuestionIndex - 1];
+            if (prevAnswered && !isFlipping && currentQuestionIndex < questions.length) {
+                e.preventDefault?.();
+                gestureZone._swallowClick = true;
+                flipPageBack();
+            }
+            return;
+        }
         if (swipeDistance > 30) { // Swipe Up - reduced threshold for faster response
             const inOutro = currentQuestionIndex >= questions.length;
             if (inOutro) {

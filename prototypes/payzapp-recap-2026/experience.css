@@ -69,3 +69,63 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid #ffbd80
 .top-nav > .flex { gap:var(--nav-gap); }
 #brand-logo img { max-width:min(160px, calc(100vw - 2 * (var(--nav-pad) + 80px + var(--nav-gap) + 8px))); object-fit:contain; }
 @media (max-width:389px) { .top-nav { --nav-pad:12px; --nav-gap:4px; } }
+
+/* ---------- Next-card cue options (?next=button|peel|tap; see experience.js) ---------- */
+body:not([data-next="current"]) #swipe-hint { display:none !important; }
+body[data-next="button"] #autoflip-progress,
+body[data-next="peel"] #autoflip-progress { display:none; }
+.gesture-zone--full { top:calc(72px + env(safe-area-inset-top)); height:auto !important; }
+
+.next-cue {
+  position:fixed; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:160;
+  display:flex; justify-content:center; pointer-events:none;
+  opacity:0; transform:translateY(12px); transition:opacity .25s ease, transform .3s cubic-bezier(.2,.9,.3,1.3);
+}
+.next-cue.is-visible { opacity:1; transform:none; }
+.next-cue.is-visible button { pointer-events:auto; }
+.next-cue button { -webkit-tap-highlight-color:transparent; font-family:var(--font-heading, inherit); cursor:pointer; }
+
+/* A: lime Next button that fills as the countdown runs */
+.next-cue-btn {
+  position:relative; overflow:hidden; display:flex; align-items:center; gap:6px;
+  height:52px; padding:0 30px 0 36px; border-radius:16px;
+  background:#E9F8AE; color:var(--px-ink, #1B0F4A); font-size:18px; font-weight:800; letter-spacing:-.01em;
+  border:2.5px solid var(--px-ink, #1B0F4A); box-shadow:0 4px 0 var(--px-ink, #1B0F4A);
+}
+.next-cue-btn:active { transform:translateY(3px); box-shadow:0 1px 0 var(--px-ink, #1B0F4A); }
+.next-cue-btn .next-cue-fill { position:absolute; inset:0; width:0; background:var(--px-lime, #CDF34B); }
+.next-cue-btn .next-cue-label, .next-cue-btn svg { position:relative; }
+.next-cue-btn svg { width:20px; height:20px; }
+.next-cue--button.is-counting .next-cue-fill { animation:nextCueFill var(--next-delay, 4s) linear forwards; }
+@keyframes nextCueFill { to { width:100%; } }
+
+/* B and C: chip with a tapping dot */
+.next-cue-chip {
+  display:flex; align-items:center; gap:10px; height:38px; padding:0 16px 0 12px; border-radius:999px;
+  background:rgba(27, 15, 74, .55); color:#fff; font-size:15px; font-weight:700; border:0;
+  box-shadow:inset 0 0 0 1.5px rgba(255, 255, 255, .25); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+}
+.next-cue-tap { position:relative; width:18px; height:18px; flex:none; }
+.next-cue-tap::before, .next-cue-tap i { content:""; position:absolute; inset:0; border-radius:50%; }
+.next-cue-tap::before { inset:4px; background:var(--px-lime, #CDF34B); animation:nextCueDot 1.2s ease-in-out infinite; }
+.next-cue-tap i { border:2px solid var(--px-lime, #CDF34B); animation:nextCueRing 1.2s ease-out infinite; }
+@keyframes nextCueDot { 0%, 100% { transform:scale(1); } 15% { transform:scale(.7); } }
+@keyframes nextCueRing { 0% { transform:scale(.5); opacity:1; } 80%, 100% { transform:scale(1.5); opacity:0; } }
+
+/* B: the page's bottom-right corner curls up */
+.page-peel {
+  --peel:0px; position:absolute; right:0; bottom:0; width:var(--peel); height:var(--peel); z-index:20; pointer-events:none;
+  background:linear-gradient(to bottom right, #F6F2FF 0 47%, #C9BDF2 50%, #2A1680 50.5%);
+  filter:drop-shadow(-3px -3px 3px rgba(27, 15, 74, .28));
+}
+
+/* C: bold story bar across the top of the page */
+body[data-next="tap"] .autoflip-progress-container {
+  height:8px; top:8px; left:20px; right:20px; border-radius:0;
+  background:rgba(27, 15, 74, .18); box-shadow:inset 0 0 0 2px var(--px-ink, #1B0F4A);
+}
+body[data-next="tap"] .autoflip-progress-bar { background:var(--px-purple, #6B44F2); border-radius:0; box-shadow:inset 0 0 0 2px var(--px-ink, #1B0F4A); }
+
+@media (prefers-reduced-motion: reduce) {
+  .next-cue-tap::before, .next-cue-tap i { animation:none; }
+}
