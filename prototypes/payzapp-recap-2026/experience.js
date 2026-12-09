@@ -910,6 +910,60 @@ const stage = document.querySelector('.stage');
 const bookFrame = document.querySelector('.book-frame');
 const replayBtn = document.getElementById('replay-btn');
 
+/* ---------- One scaling rule for every screen ----------
+   The flipbook has one fixed design size and is never reflowed: 312 × 640 CSS px
+   open, 312 × 320 closed (the cover). Every device gets that same layout,
+   scaled as a whole by --notepad-scale, so the question, answers and art always
+   sit exactly as designed. Reference: a 390 × 844 phone shows the book at 1×.
+
+   scale = clamp(min(widthScale, heightScale), 0.45, 1.15)
+     widthScale  = viewport width / 390   (the book keeps 80% of the screen width)
+     open book   heightScale = (height − top bar 72 − bottom room) / (640 + 16 stacked pages)
+                 bottom room = 56 when the swipe hint shows (height > 820), else 20
+     closed book heightScale = (height − top padding − 32 gap − cover copy − bottom padding) / 320
+   Safe-area insets (notches, gesture bars, app webviews) are added to the top
+   and bottom room. Recomputed on every resize and orientation change; the CSS in
+   experience.css reads --fit-open / --fit-closed and uses the same numbers. */
+const BOOK = { open: 640, closed: 320, pages: 16, refWidth: 390, topBar: 72, min: 0.45, max: 1.15 };
+const safeArea = (() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+    document.body.appendChild(probe);
+    return () => { const cs = getComputedStyle(probe); return { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 }; };
+})();
+let coverCopyHeight = 0;
+function measureCoverCopy() {
+    if (!introContentBelow || getComputedStyle(introContentBelow).display === 'none') return coverCopyHeight;
+    const cs = getComputedStyle(introContentBelow);
+    const kids = [...introContentBelow.children].filter(el => getComputedStyle(el).display !== 'none' && el.offsetHeight);
+    const gap = parseFloat(cs.rowGap) || 0;
+    const h = kids.reduce((sum, el) => {
+        const k = getComputedStyle(el);
+        return sum + el.offsetHeight + (parseFloat(k.marginTop) || 0) * (k.marginTop === 'auto' ? 0 : 1) + (parseFloat(k.marginBottom) || 0);
+    }, 0) + gap * Math.max(0, kids.length - 1) + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    if (h) coverCopyHeight = h;
+    return coverCopyHeight;
+}
+function fitBook() {
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = window.innerHeight;
+    const safe = safeArea();
+    const clamp = s => Math.min(BOOK.max, Math.max(BOOK.min, s));
+    const widthScale = vw / BOOK.refWidth;
+    const bottomRoom = (vh > 820 ? 56 : 20) + safe.bottom;
+    const openScale = clamp(Math.min(widthScale, (vh - BOOK.topBar - safe.top - bottomRoom) / (BOOK.open + BOOK.pages)));
+    const coverTop = vh <= 620 ? 76 : Math.min(140, Math.max(88, vh * 0.14));
+    const coverBottom = Math.max(24, safe.bottom);
+    const closedScale = clamp(Math.min(widthScale, (vh - coverTop - 32 - measureCoverCopy() - coverBottom) / BOOK.closed));
+    const root = document.documentElement.style;
+    root.setProperty('--fit-open', openScale.toFixed(4));
+    root.setProperty('--fit-closed', closedScale.toFixed(4));
+}
+fitBook();
+document.fonts?.ready.then(fitBook);
+window.addEventListener('resize', fitBook);
+window.addEventListener('orientationchange', () => setTimeout(fitBook, 250));
+
 // We have two physical cards in the DOM to create the infinite loop effect
 const card1 = document.getElementById('card-1');
 const card2 = document.getElementById('card-2');

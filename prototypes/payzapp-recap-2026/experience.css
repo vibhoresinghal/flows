@@ -20,10 +20,15 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid #ffbd80
 .bottom-half .illustration-placeholder { position:absolute; inset:0; }
 
 
+/* One scaling rule for every screen (see fitBook in experience.js): the book is
+   always laid out at 312 × 640 and scaled as a whole. Never size it in % or
+   change --notepad-scale with media queries; that reflows the card content. */
+.stage:not(.expanded) { --notepad-scale:var(--fit-closed, 1); }
+.stage.expanded { --notepad-scale:var(--fit-open, 1); }
 /* The outer frame owns responsive scale. GSAP never touches it, so an inline
    entrance transform cannot capture a stale phone scale after resize/replay. */
 .stage { box-sizing:border-box; min-height:100dvh; justify-content:flex-start; transition:none; }
-.book-frame { width:80%; height:640px; position:relative; flex:none; scale:var(--notepad-scale); transform-origin:top center; transform-style:preserve-3d; }
+.book-frame { width:312px; height:640px; position:relative; flex:none; scale:var(--notepad-scale); transform-origin:top center; transform-style:preserve-3d; }
 .stage .notepad { width:100%; height:640px; margin:0; transform:translateX(-5.6px) rotate(-2deg); transform-origin:top center; transition:none; }
 .stage .notepad.expanded { transform:none; }
 .stage .intro-cover { height:320px; }
@@ -37,7 +42,7 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid #ffbd80
 .stage:is(:not(.expanded),.opening) .intro-start-btn { margin-top:auto; flex-shrink:0; }
 .stage:is(:not(.expanded),.opening) .intro-subtitle { margin-bottom:16px; }
 .stage.expanded {
-  padding-top:max(calc(80px + env(safe-area-inset-top)), calc((100dvh - 656px * var(--notepad-scale)) / 2 + 12px));
+  padding-top:max(calc(72px + env(safe-area-inset-top)), calc((100dvh - 656px * var(--notepad-scale)) / 2 + 12px));
   padding-bottom:max(32px,env(safe-area-inset-bottom));
 }
 .stage.expanded > .book-frame { margin-bottom:calc(640px * (var(--notepad-scale) - 1)); }
@@ -46,17 +51,11 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid #ffbd80
 .stage.opening > .intro-content-below { padding:0 28px; gap:12px; }
 .stage.outro-scrollable { padding-bottom:0; min-height:auto; }
 .stage.outro-scrollable .notepad { margin:0; }
-@media(max-height:820px) { .book-frame { width:95%; } }
 @media(max-height:740px) {
-  .stage:not(.expanded) { --notepad-scale:.7; }
   .stage:is(:not(.expanded),.opening) .intro-question { font-size:22px; line-height:1.2; }
   .stage:is(:not(.expanded),.opening) .intro-subtitle { font-size:16px; line-height:1.4; }
   .stage:is(:not(.expanded),.opening) .intro-start-btn { padding-top:14px; padding-bottom:14px; }
 }
 @media(max-height:620px) {
-  .stage:not(.expanded) { --notepad-scale:.6; padding-top:76px; }
-  .stage.expanded { --notepad-scale:.7; }
-  .stage:not(.expanded) > .book-frame { margin-bottom:calc(320px * var(--notepad-scale) - 640px + 24px); }
+  .stage:not(.expanded) { padding-top:76px; }
 }
-@media(max-height:550px) { .stage.expanded { --notepad-scale:.6; } }
-@media(max-height:480px) { .stage.expanded { --notepad-scale:.5; } }
