@@ -408,7 +408,7 @@
   {
     "id": "payzapp-recap-2026",
     "title": "PayZapp Recap 2026",
-    "description": "Your 2026 year in payments, in three festive themes.",
+    "description": "Your 2026 year in payments, as a pixel-art quiz.",
     "bucket": "payzapp",
     "source": "html",
     "layout": "mobile",
@@ -419,29 +419,10 @@
       "PayZapp",
       "Recap",
       "Personalization",
-      "Quiz",
-      "Themes"
+      "Quiz"
     ],
     "logo": "assets/473-17470-9dd33.svg",
     "scenarios": [
-      {
-        "id": "christmas",
-        "title": "Christmas opening",
-        "description": "Cranberry sky, snow and a twinkling tree on Vibhore’s 2026 flipbook.",
-        "entry": "prototypes/payzapp-recap-2026/index.html?scene=intro&theme=christmas"
-      },
-      {
-        "id": "aurora",
-        "title": "Night sky opening",
-        "description": "Northern lights over snowy peaks, with stars and shooting stars.",
-        "entry": "prototypes/payzapp-recap-2026/index.html?scene=intro&theme=aurora"
-      },
-      {
-        "id": "city",
-        "title": "City lights opening",
-        "description": "A festive skyline at dusk, with fireworks and floating lights.",
-        "entry": "prototypes/payzapp-recap-2026/index.html?scene=intro&theme=city"
-      },
       {
         "id": "pixel",
         "title": "Pixel-fi opening",
@@ -452,13 +433,13 @@
         "id": "quiz",
         "title": "Your year in payments",
         "description": "Six questions about Vibhore’s sample payment activity.",
-        "entry": "prototypes/payzapp-recap-2026/index.html?scene=quiz&theme=christmas"
+        "entry": "prototypes/payzapp-recap-2026/index.html?scene=quiz&theme=pixel"
       },
       {
         "id": "summary",
         "title": "Payment personality",
         "description": "The final personality reveal and PayZapp discovery page.",
-        "entry": "prototypes/payzapp-recap-2026/index.html?scene=summary&theme=christmas"
+        "entry": "prototypes/payzapp-recap-2026/index.html?scene=summary&theme=pixel"
       }
     ],
     "thumbnail": "prototypes/payzapp-recap-2026/thumbnail.png",

@@ -7,7 +7,7 @@ const base=path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)).r
 const read=file=>fs.readFileSync(path.join(base,file),'utf8');
 // theme.js needs a DOM; the data layer only needs its colour mapping, so stub it as identity.
 const context=vm.createContext({window:{location:{search:''},matchMedia:()=>({matches:false})}, URLSearchParams, Audio:class {load(){}}, console,
- recapColor:c=>c, RecapTheme:{asset:name=>`assets/themes/christmas/${name}`, ready:Promise.resolve()}});
+ recapColor:c=>c, RecapTheme:{asset:name=>`assets/themes/pixel/${name}`, ready:Promise.resolve()}});
 vm.runInContext(read('profile.js'),context);
 const app=read('experience.js');
 vm.runInContext(app.slice(0,app.indexOf('let currentQuestionIndex')),context);
@@ -30,9 +30,10 @@ for(const asset of manifest.assets) assert.equal(createHash('sha256').update(fs.
 for(const file of ['experience.html','experience.js','style.css']) {
  for(const match of read(file).replace(/<!--[\s\S]*?-->/g,'').matchAll(/assets\/[\w.-]+\.(?:png|svg|mp3|m4a|webp)/g)) assert.ok(fs.existsSync(path.join(base,match[0])),match[0]);
 }
-for(const theme of ['christmas','aurora','city','pixel']) for(const name of ['wordmark','lockup','cover','backdrop','preview']) assert.ok(fs.existsSync(path.join(base,`assets/themes/${theme}/${name}.svg`)),`${theme}/${name}`);
+for(const name of ['wordmark','lockup','cover','backdrop','preview']) assert.ok(fs.existsSync(path.join(base,`assets/themes/pixel/${name}.svg`)),name);
+assert.deepEqual(fs.readdirSync(path.join(base,'assets/themes')),['pixel']);
 for(const name of ['corners','paper']) assert.ok(fs.existsSync(path.join(base,`assets/themes/pixel/${name}.svg`)),name);
 const pixelManifest=JSON.parse(read('assets/themes/pixel/px/manifest.json'));
 for(const [src,{file}] of Object.entries(pixelManifest)) { assert.ok(fs.existsSync(path.join(base,src)),src); assert.ok(fs.existsSync(path.join(base,file)),file); }
 for(let n=1;n<=6;n++) assert.ok(pixelManifest[`assets/illustration${n}.png`].top,`scene ${n} top colour`);
-console.log(`Recap verified: five scenes, six personal cards / five platform cards, data guards, ${manifest.assets.length} unchanged assets, local runtime references, four themes' artwork, ${Object.keys(pixelManifest).length} prebuilt pixel images.`);
+console.log(`Recap verified: five scenes, six personal cards / five platform cards, data guards, ${manifest.assets.length} unchanged assets, local runtime references, the Pixel-fi artwork, ${Object.keys(pixelManifest).length} prebuilt pixel images.`);

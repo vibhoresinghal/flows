@@ -6,10 +6,7 @@
 #start-btn { color: var(--blue-dark) !important; }
 .theme-accent { color: var(--theme-accent); }
 
-/* Flipbook cover: sky colour behind the generated cover art. */
-[data-theme="christmas"] .cover-content { background: linear-gradient(180deg, #7E1626 0%, #B8303A 35%, #E8774A 70%, #F7C27A 100%); }
-[data-theme="aurora"]    .cover-content { background: linear-gradient(180deg, #0A1238 0%, #14306A 35%, #1C5A7A 70%, #2A8B86 100%); }
-[data-theme="city"]      .cover-content { background: linear-gradient(180deg, #24124A 0%, #5B2470 35%, #C2486A 70%, #F59A62 100%); }
+/* Flipbook cover art. */
 .intro-cover-mask .theme-cover {
     position: absolute; inset: 0; width: 100%; height: 100%;
     object-fit: cover; object-position: center bottom;
@@ -26,59 +23,6 @@
     background: center bottom / cover no-repeat; pointer-events: none; z-index: 0;
 }
 #theme-glow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-[data-theme="christmas"] #theme-glow { background: radial-gradient(120% 50% at 50% 105%, rgba(255, 196, 110, .16), transparent 70%); }
-[data-theme="aurora"] #theme-glow {
-    background:
-        radial-gradient(70% 22% at 30% 6%, rgba(124, 245, 196, .20), transparent 70%),
-        radial-gradient(60% 18% at 75% 12%, rgba(229, 138, 216, .16), transparent 70%);
-    animation: auroraDrift 14s ease-in-out infinite alternate;
-}
-[data-theme="city"] #theme-glow { background: radial-gradient(130% 45% at 50% 108%, rgba(255, 150, 110, .22), transparent 70%); }
-@keyframes auroraDrift {
-    from { background-position: 0 0, 0 0; opacity: .75; }
-    to { background-position: 40px 10px, -40px 6px; opacity: 1; }
-}
-
-/* Night sky: twinkling stars and the odd shooting star. */
-.theme-star {
-    position: absolute; border-radius: 50%; background: #fff;
-    box-shadow: 0 0 6px rgba(255, 255, 255, .8);
-    animation: starTwinkle ease-in-out infinite;
-}
-@keyframes starTwinkle { 0%, 100% { opacity: .15; transform: scale(.7); } 50% { opacity: .95; transform: scale(1); } }
-.theme-meteor {
-    position: absolute; width: 90px; height: 2px; border-radius: 2px; opacity: 0;
-    background: linear-gradient(90deg, rgba(255, 255, 255, .9), transparent);
-    transform: rotate(-28deg); transform-origin: left center;
-    animation: meteor 11s linear infinite;
-}
-@keyframes meteor {
-    0%, 86% { opacity: 0; translate: 0 0; }
-    88% { opacity: 1; }
-    96% { opacity: 0; translate: -160px 86px; }
-    100% { opacity: 0; translate: -160px 86px; }
-}
-
-/* City lights: soft bokeh rising past the skyline. */
-.theme-bokeh {
-    position: absolute; bottom: -30px; border-radius: 50%; opacity: 0;
-    filter: blur(1.5px); box-shadow: 0 0 14px currentColor;
-    animation: bokehRise linear infinite;
-}
-@keyframes bokehRise {
-    0% { opacity: 0; transform: translate(0, 0); }
-    12% { opacity: var(--bokeh-opacity, .4); }
-    80% { opacity: var(--bokeh-opacity, .4); }
-    100% { opacity: 0; transform: translate(var(--bokeh-drift, 0), -105vh); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #theme-glow, .theme-star, .theme-meteor, .theme-bokeh { animation: none !important; }
-    .theme-meteor, .theme-bokeh { display: none; }
-}
-
-/* The Christmas cover puts the badge on a snowfield, like the original. */
-[data-theme="christmas"] .cover-content .user-badge { color: #5B1A26; text-shadow: none; }
 
 /* Preview dialogs follow the theme base colour. */
 .recap-dialog { color: var(--blue-dark); }

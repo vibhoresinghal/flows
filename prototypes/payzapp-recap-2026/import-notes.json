@@ -23,8 +23,6 @@
     "test-recap.mjs",
     "tailwind.config.cjs",
     "utilities.input.css",
-    "build-theme-art.py",
-    "wordmark-data.json",
     "build-pixel-art.py",
     "pixel-build/run.mjs",
     "pixel-build/sprites.js",
