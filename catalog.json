@@ -425,8 +425,8 @@
     "scenarios": [
       {
         "id": "pixel",
-        "title": "Pixel-fi opening",
-        "description": "Retro pixel art: chunky 3D type, lime buttons and pixelated card art.",
+        "title": "Recap opening",
+        "description": "Open Vibhore’s 2026 flipbook in pixel art, personalised with sample app data.",
         "entry": "prototypes/payzapp-recap-2026/index.html?scene=intro&theme=pixel"
       },
       {
