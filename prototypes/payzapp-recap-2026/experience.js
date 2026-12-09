@@ -959,6 +959,16 @@ function fitBook() {
     root.setProperty('--fit-open', openScale.toFixed(4));
     root.setProperty('--fit-closed', closedScale.toFixed(4));
 }
+/* iOS Safari ignores backface-visibility on cover parts that are composited on
+   their own (the animated lockup, the rings layer, drop-shadows), so they show
+   mirrored through the back while the cover flips open. Hide the front face
+   ourselves once the cover has turned past 90°; returning to the intro shows it again. */
+const coverFront = document.querySelector('.intro-cover > .cover-content');
+function hideCoverFrontWhenTurned() {
+    if (!coverFront) return;
+    const turned = Math.abs(Number(gsap.getProperty(introCover, 'rotationX')) || 0) > 90;
+    coverFront.style.visibility = turned ? 'hidden' : '';
+}
 fitBook();
 document.fonts?.ready.then(fitBook);
 window.addEventListener('resize', fitBook);
@@ -1622,7 +1632,7 @@ async function init() {
                 playFlipSound();
             }, [], 0.7)
             .to(introCover, { rotationX: 180, transformOrigin: 'top center',
-                duration: 0.8, ease: 'power2.inOut' }, 0.48);
+                duration: 0.8, ease: 'power2.inOut', onUpdate: hideCoverFrontWhenTurned }, 0.48);
     }
 
     // Add click handler to start button
@@ -3859,6 +3869,7 @@ function returnToIntro() {
                 top: 0,
                 y: 0
             });
+            if (coverFront) coverFront.style.visibility = '';
             gsap.to(introCover, { opacity: 1, duration: 0.1 });
         }
 
