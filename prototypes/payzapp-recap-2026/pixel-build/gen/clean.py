@@ -300,6 +300,53 @@ def streak_parts():
     return w, bottom - top + 1
 
 
+# The dominoes painted standing on the right become sprites too, so the whole row topples
+# as one chain (experience.js STREAK). Cuts out the 5|5 and 6|6 ones with their own pips
+# (domino-5.png and domino-6.png, 25x50, the bottom-right corner at x 24 like the first
+# four; the 4|5 one is not used, so the row of six fits the card with room for the last
+# to fall flat), then clears all three from scene-4.png. Run after streak_parts(), which needs the
+# first standing domino as its model. Does nothing if the three are already gone.
+STREAK_RIGHT = [118, 146, 176]                # left edge of each standing body (art pixels)
+STREAK_KEEP = {146: 5, 176: 6}                # which of them become sprites, and their number
+STREAK_BODY = (106, 156)                      # rows of a standing domino (top, floor)
+
+
+def streak_standing_parts():
+    path = HERE / 'scene-4.png'
+    scene = Image.open(path).convert('RGB')
+    W, H = scene.size
+    px = scene.load()
+    top, floor = STREAK_BODY
+    # Cream body or its warm soft edge; the lilac wall and floor are bluer than they are red.
+    is_domino = lambda p: p[0] > 212 and p[0] >= p[2] - 8
+    if not any(is_domino(px[x, top + 10]) for x in range(STREAK_RIGHT[0], W)):
+        return 0
+    shadow = px[129, floor]                            # the floor's shadow tone under the dominoes
+    for left, n in STREAK_KEEP.items():
+        body = [x for x in range(left, min(W, left + 26)) if any(is_domino(px[x, y]) for y in range(top, floor))]
+        pivot = max(body) + 1                          # bottom-right corner, where it tips
+        x0 = pivot - 24
+        tile = Image.new('RGBA', (25, floor - top), (0, 0, 0, 0))
+        tp = tile.load()
+        for y in range(top, floor):
+            xs = [x for x in range(x0, x0 + 25) if is_domino(px[x, y])]
+            if not xs:
+                continue
+            for x in range(min(xs), max(xs) + 1):      # the pips inside the silhouette come along
+                tp[x - x0, y - top] = px[x, y] + (255,)
+        tile.save(STREAK_DIR / f'domino-{n}.png')
+    # Clear them by copying the same rows from further left, where nothing stands: the wall
+    # is one colour per row with a faint texture, and the floor keeps its shadow strip, so
+    # all seven dominoes now stand on the same strip. (Painting with one colour per row
+    # left their faint outlines and gap shading behind.)
+    shift = STREAK_RIGHT[0] - 22
+    for y in range(top - 10, min(H, floor + 5)):
+        for x in range(STREAK_RIGHT[0] - 6, W):
+            px[x, y] = px[x - shift, y]
+    scene.save(path)
+    return len(STREAK_KEEP)
+
+
 SCENES = range(1, 7)            # raw/bg-N.png: full-canvas card backgrounds (1254px square)
 SCENE_GRID = (208, 200)         # art pixels; pipeline.js scales it x3 to the 624x600 card scene
 SCENE_STEP = 6
@@ -351,6 +398,7 @@ def main():
         if (RAW / f'bg-{n}.png').exists():
             print(f'scene-{n}: {SCENE_GRID[0]}x{SCENE_GRID[1]}, top {scene(n)}')
     print('streak parts: scene-4 cleared, four upright dominoes, each %dx%d' % streak_parts())
+    print('streak parts: %d standing dominoes cut out, all three cleared from scene-4' % streak_standing_parts())
     done = []
     for key, names in SHEETS.items():
         if not (RAW / f'sheet-{key}.png').exists():

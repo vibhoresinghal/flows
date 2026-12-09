@@ -2072,47 +2072,68 @@ function clearCard(cardElement) {
 }
 
 // New function to render both Front (Illus) and Back (Next Q) of a card
-/* Streak card, Pixel-fi theme: four dominoes stand in line with the three painted into
-   the scene, then topple left to right and come to rest leaning on each other.
-   Units are the scene's art pixels (208x200). Sprites: assets/themes/pixel/streak/
-   (pixel-build/gen/clean.py); pixel-build/pipeline.js draws the same resting pose in
-   the share image, so keep STREAK in step with it. */
+/* Streak card, Pixel-fi theme: six dominoes stand in a row (their pips count up,
+   1|2 to 6|6), then topple left to right as one chain reaction. Each domino tips over
+   its bottom-right corner, hits the next and stays leaning on it, so the whole row
+   moves together, gathering speed, until the last one falls flat on the floor and the
+   rest come to rest leaning down the line. Units are the scene's art pixels (208x200).
+   Sprites: assets/themes/pixel/streak/domino-1..6.png (pixel-build/gen/clean.py, which
+   also clears the three that used to be painted into scene-4). Every phone shows the
+   scene from art x 6.5 to 201.5, so the row starts at 31 and is spaced to leave open
+   floor on the right where the last one lands (its far end just past the edge). pixel-build/pipeline.js
+   draws the same resting pose in the share image, so keep it in step with STREAK. */
 const STREAK = {
-    w: 23, h: 50,                        // a domino's body
-    floor: 156,                          // the row the dominoes stand on
-    pivots: [23, 52.5, 82, 111.5],       // x of each bottom-right corner, where it tips
-    wall: 117.5,                         // left face of the first standing domino
-    sparkles: [[24, 90, 2], [57, 84, 3], [97, 93, 2]]   // x, y, arm width
+    w: 23, h: 50,                                          // a domino's body
+    floor: 156,                                            // the row the dominoes stand on
+    pivots: [31, 59, 87, 115, 143, 171],                   // x of each bottom-right corner, where it tips
+    sparkles: [[48, 92, 2], [92, 84, 3], [136, 92, 2], [188, 114, 3]]   // x, y, arm width
 };
 
-// How far each domino leans (degrees) once the first leans by `lean`: each is pushed by
-// the top corner of the one before it, and stays upright until that corner reaches it.
-function streakAngles(lean) {
-    const rad = Math.PI / 180, { w, h, pivots } = STREAK;
-    const angles = [lean];
-    for (let i = 0; i < pivots.length - 1; i++) {
-        const a = angles[i] * rad;
-        const reach = h * Math.sin(a) + pivots[i] - pivots[i + 1], rise = h * Math.cos(a);
-        const b = Math.atan2(reach, rise) + Math.asin(Math.min(1, w / Math.hypot(reach, rise)));
-        angles.push(Math.max(0, b / rad));
+// The four corners of domino i leaning `deg` degrees to the right about its pivot.
+function streakCorners(i, deg) {
+    const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const px = STREAK.pivots[i], py = STREAK.floor, { w, h } = STREAK;
+    return [[0, 0], [-w, 0], [-w, -h], [0, -h]].map(([x, y]) => [px + x * c - y * s, py + x * s + y * c]);
+}
+// Do two dominoes' bodies overlap? (Separating-axis test on the two rectangles.)
+function streakOverlap(p, q) {
+    for (const poly of [p, q]) {
+        for (let k = 0; k < 2; k++) {
+            const [x1, y1] = poly[k], [x2, y2] = poly[k + 1];
+            const nx = y1 - y2, ny = x2 - x1;
+            const span = pts => pts.map(([x, y]) => x * nx + y * ny);
+            const a = span(p), b = span(q);
+            if (Math.max(...a) <= Math.min(...b) + 1e-6 || Math.max(...b) <= Math.min(...a) + 1e-6) return false;
+        }
     }
+    return true;
+}
+// How far domino i leans when it rests against domino i+1 leaning `next` degrees
+// (the first angle at which they would touch). Without a next domino it lies flat.
+function streakLeanOn(i, next) {
+    if (i >= STREAK.pivots.length - 1) return 90;
+    const other = streakCorners(i + 1, next);
+    const hits = a => streakOverlap(streakCorners(i, a), other);
+    let lo = 0, hi = 90;
+    if (!hits(hi)) return 90;
+    for (let step = 0; step < 90; step += 2) if (hits(step + 2)) { lo = step; hi = step + 2; break; }
+    for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (hits(mid)) hi = mid; else lo = mid; }
+    return lo;
+}
+// The row while domino `front` leans `deg` degrees: the ones behind it lean on each
+// other down the line, the ones ahead are still standing.
+function streakAngles(front, deg) {
+    const angles = STREAK.pivots.map(() => 0);
+    angles[front] = deg;
+    for (let i = front - 1; i >= 0; i--) angles[i] = streakLeanOn(i, angles[i + 1]);
     return angles;
 }
+// How far each domino tips before it hits the next one (the last one: to the floor).
+const STREAK_HIT = STREAK.pivots.map((_, i) => streakLeanOn(i, 0));
+const STREAK_LAST = STREAK.pivots.length - 1;
 
-// The lean of the first domino when the last one comes to rest on the standing row.
-const STREAK_REST = (() => {
-    const { h, pivots, wall } = STREAK;
-    const stop = Math.asin((wall - pivots[pivots.length - 1]) / h) * 180 / Math.PI;
-    let lo = 0, hi = 45;
-    for (let i = 0; i < 40; i++) {
-        const mid = (lo + hi) / 2;
-        if (streakAngles(mid)[pivots.length - 1] < stop) lo = mid; else hi = mid;
-    }
-    return lo;
-})();
-
-function poseStreak(stage, lean) {
-    const angles = streakAngles(lean);
+function poseStreak(stage, front, deg) {
+    const angles = streakAngles(front, deg);
     stage.querySelectorAll('.streak-domino').forEach(el => {
         el.style.transform = `rotate(${angles[el.dataset.i].toFixed(2)}deg)`;
     });
@@ -2120,8 +2141,44 @@ function poseStreak(stage, lean) {
 
 function restStreak(stage) {
     stage.streakFall?.kill();
-    poseStreak(stage, STREAK_REST);
+    poseStreak(stage, STREAK_LAST, 90);
     stage.querySelectorAll('.streak-sparkle').forEach(el => gsap.set(el, { opacity: 1, scale: 1 }));
+}
+
+/* The topple, as a timeline: the first domino is nudged and tips slowly, each hit
+   hands the next one a little more speed, and every hit gives a short clack (and a
+   tiny haptic tick where the phone allows it). The last one slams onto the floor with
+   a small bounce, the row settles, and the sparkles pop. About 2.3 s in all. */
+function toppleStreak(stage) {
+    stage.streakFall?.kill();
+    poseStreak(stage, 0, 0);
+    const state = { front: 0, deg: 0 };
+    const pose = () => poseStreak(stage, state.front, state.deg);
+    const hit = n => {
+        RecapTheme.sound('domino', n);
+        if (!reducedMotion) navigator.vibrate?.(8);
+    };
+    const tl = gsap.timeline({ delay: 0.15 });
+    // A nudge: the first domino wobbles forward a touch, as if flicked, then goes.
+    tl.to(state, { deg: 3, duration: 0.14, ease: 'sine.out', onUpdate: pose })
+        .to(state, { deg: 0.5, duration: 0.12, ease: 'sine.inOut', onUpdate: pose });
+    // The first gathers speed from the nudge; after that the chain runs on at a steady,
+    // slightly quickening pace (linear within each step, so it never stalls at a hit).
+    const durations = [0.42, 0.26, 0.24, 0.22, 0.2];
+    for (let i = 0; i < STREAK_LAST; i++) {
+        tl.add(() => { state.front = i; })
+            .to(state, { deg: STREAK_HIT[i], duration: durations[i], ease: i ? 'none' : 'power2.in', onUpdate: pose })
+            .add(() => { hit(i); state.front = i + 1; state.deg = 0; });
+    }
+    // The last one has nothing to lean on: it falls flat, bounces once, and settles.
+    tl.to(state, { deg: 90, duration: 0.4, ease: 'power1.in', onUpdate: pose })
+        .add(() => hit(STREAK_LAST))
+        .to(state, { deg: 84, duration: 0.09, ease: 'power1.out', onUpdate: pose })
+        .to(state, { deg: 90, duration: 0.11, ease: 'power1.in', onUpdate: pose })
+        .to(stage.querySelectorAll('.streak-sparkle'), {
+            opacity: 1, scale: 1, duration: 0.25, stagger: 0.07, ease: 'back.out(3)'
+        }, '-=0.05');
+    stage.streakFall = tl;
 }
 
 function buildStreakStage(placeholder) {
@@ -2961,19 +3018,7 @@ function triggerCardEntranceAnimation(questionIndex) {
     // Streak card, Pixel-fi theme: topple the upright row as the card arrives
     const streakStage = activeCard?.querySelector('.streak-stage');
     if (qData.illustration === 'assets/illustration4.png' && streakStage) {
-        const fall = { lean: 0 };
-        streakStage.streakFall?.kill();
-        poseStreak(streakStage, 0);
-        const pose = () => poseStreak(streakStage, fall.lean);
-        // Starts tipping almost at once, gathers speed down the row, and lands with a
-        // small knock back off the standing dominoes as the sparkles pop.
-        streakStage.streakFall = gsap.timeline({ delay: 0.15 })
-            .to(fall, { lean: STREAK_REST, duration: 0.8, ease: "power1.in", onUpdate: pose })
-            .to(fall, { lean: STREAK_REST - 1.3, duration: 0.1, ease: "power1.out", onUpdate: pose })
-            .to(fall, { lean: STREAK_REST, duration: 0.13, ease: "power1.in", onUpdate: pose })
-            .to(streakStage.querySelectorAll('.streak-sparkle'), {
-                opacity: 1, scale: 1, duration: 0.25, stagger: 0.07, ease: "back.out(3)"
-            }, 0.8);
+        toppleStreak(streakStage);
     }
 
     // Card 5: Chai glass with steam (illustration5.png)

@@ -210,6 +210,8 @@
         wrong: () => blips([311, 233], { step: 0.13, length: 0.14, volume: 0.05 }),
         flip: () => blips([880], { type: 'triangle', length: 0.09, volume: 0.08, slide: 0.45 }),
         start: () => blips([392, 784], { step: 0.06, length: 0.07 }),
+        // Streak card: one short clack per domino hit, a little higher each time.
+        domino: (n = 0) => blips([620 * Math.pow(1.06, n)], { type: 'square', length: 0.035, volume: 0.035, slide: 0.55 }),
         finale: () => blips([523, 659, 784, 1047, 784, 1047, 1319], { step: 0.085, length: 0.1, volume: 0.05 })
     };
 
@@ -224,8 +226,8 @@
             if (name === 'wrong') shake(el);
         },
         /* Plays a theme sound; returns true when handled so the original is skipped. */
-        sound(name) {
-            return id === 'pixel' && !document.hidden && SOUNDS[name] ? SOUNDS[name]() : false;
+        sound(name, ...args) {
+            return id === 'pixel' && !document.hidden && SOUNDS[name] ? SOUNDS[name](...args) : false;
         },
         themes: Object.fromEntries(Object.entries(THEMES).map(([key, value]) => [key, value.label])),
         asset,

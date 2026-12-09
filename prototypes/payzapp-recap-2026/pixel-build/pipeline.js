@@ -191,10 +191,11 @@
         if (n === 3) { P.stamp('calendar', cx, 180, 232, 5); P.stamp('calendar-tick', cx, 250, 330, 4); }
         // The glass stands on the table top of the scene, not on its front edge.
         if (n === 4) {
-            // The four dominoes that topple in the app (experience.js STREAK), at rest:
-            // [x of the bottom-right corner, lean in degrees], last one drawn first.
+            // The six dominoes that topple in the app (experience.js STREAK), at rest:
+            // [x of the bottom-right corner, lean in degrees], last one drawn first. The
+            // last lies flat on the floor.
             const k = W / 208;
-            const rest = [[23, 25.86], [52.5, 20.56], [82, 14.12], [111.5, 6.89]];
+            const rest = [[31, 34.77], [59, 34.77], [87, 34.83], [115, 37.02], [143, 50.6], [171, 90]];
             for (let i = rest.length - 1; i >= 0; i--) {
                 const img = await load(`assets/themes/pixel/streak/domino-${i + 1}.png`);
                 cx.save();
@@ -204,7 +205,7 @@
                 cx.restore();
             }
             cx.fillStyle = '#FFFDF4';
-            [[24, 90, 2], [57, 84, 3], [97, 93, 2]].forEach(([x, y, arm]) => {
+            [[48, 92, 2], [92, 84, 3], [136, 92, 2], [188, 114, 3]].forEach(([x, y, arm]) => {
                 cx.fillRect((x - arm / 2) * k, (y - arm * 1.5) * k, arm * k, arm * 3 * k);
                 cx.fillRect((x - arm * 1.5) * k, (y - arm / 2) * k, arm * 3 * k, arm * k);
             });
