@@ -910,13 +910,6 @@ const stage = document.querySelector('.stage');
 const bookFrame = document.querySelector('.book-frame');
 const replayBtn = document.getElementById('replay-btn');
 
-// Next-card cue option and demo mode (see NEXT-CARD CUE OPTIONS below).
-const NEXT_PARAMS = new URLSearchParams(location.search);
-const NEXT_STYLE = ['button', 'peel', 'tap'].includes(NEXT_PARAMS.get('next')) ? NEXT_PARAMS.get('next') : 'current';
-const NEXT_DEMO = NEXT_PARAMS.get('demo') === '1';
-const NEXT_DELAY = 3500;
-document.body.dataset.next = NEXT_STYLE;
-
 /* ---------- One scaling rule for every screen ----------
    The flipbook has one fixed design size and is never reflowed: 312 × 640 CSS px
    open, 312 × 320 closed (the cover). Every device gets that same layout,
@@ -957,9 +950,7 @@ function fitBook() {
     const safe = safeArea();
     const clamp = s => Math.min(BOOK.max, Math.max(BOOK.min, s));
     const widthScale = vw / BOOK.refWidth;
-    // Room under the open book: the "Swipe up" hint (tall screens only) or the chosen next-card cue.
-    const cueRoom = { button: 76, peel: 52, tap: 52 }[NEXT_STYLE];
-    const bottomRoom = (cueRoom ?? (vh > 820 ? 56 : 20)) + safe.bottom;
+    const bottomRoom = (vh > 820 ? 56 : 20) + safe.bottom;
     const openScale = clamp(Math.min(widthScale, (vh - BOOK.topBar - safe.top - bottomRoom) / (BOOK.open + BOOK.pages)));
     const coverTop = vh <= 620 ? 76 : Math.min(140, Math.max(88, vh * 0.14));
     const coverBottom = Math.max(24, safe.bottom);
@@ -1007,70 +998,11 @@ let isReturningToIntro = false;
 let peepTimeline;
 let bottomHalfNudgeTimeline;
 
-// ========== NEXT-CARD CUE OPTIONS ==========
-/* How the reader learns to move to the next card, chosen with ?next=:
-     current  the original: card wobble, faint top bar, "Swipe up for next" only
-              on tall screens, auto-flip 5 s after the trivia finishes typing
-     button   a lime "Next" button under the book that fills up as the countdown runs
-     peel     the page's bottom corner curls up, "Tap to turn the page" under the book
-     tap      a bold story-style bar across the top of the page, tap anywhere for next
-   Every new option starts the countdown as soon as the trivia starts (not after it
-   finishes), runs it for NEXT_DELAY and lets the reader tap at any moment.
-   ?demo=1 answers each card by itself so the options can be compared hands-free.
-   (The settings themselves are read near the top of the file, before the book is sized.) */
-
-const nextCue = (() => {
-    if (NEXT_STYLE === 'current') return null;
-    const el = document.createElement('div');
-    el.id = 'next-cue';
-    el.className = `next-cue next-cue--${NEXT_STYLE}`;
-    const ripple = '<span class="next-cue-tap" aria-hidden="true"><i></i></span>';
-    el.innerHTML = NEXT_STYLE === 'button'
-        ? `<button type="button" class="next-cue-btn" aria-label="Next card"><span class="next-cue-fill"></span><span class="next-cue-label">Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>`
-        : `<button type="button" class="next-cue-chip" aria-label="Next card">${ripple}<span>${NEXT_STYLE === 'peel' ? 'Tap to turn the page' : 'Tap anywhere to continue'}</span></button>`;
-    el.style.setProperty('--next-delay', `${NEXT_DELAY}ms`);
-    document.body.appendChild(el);
-    el.addEventListener('click', e => { e.stopPropagation(); document.getElementById('gesture-zone')?._onClickHandler?.(); });
-    return el;
-})();
-let pagePeelTimeline = null;
-function showNextCue() {
-    if (!nextCue) return;
-    nextCue.classList.remove('is-counting');
-    void nextCue.offsetWidth; // restart the fill animation
-    nextCue.classList.add('is-visible', 'is-counting');
-    if (NEXT_STYLE === 'peel' && activeCard && !reducedMotion) {
-        activeCard.querySelector('.page-peel')?.remove();
-        const peel = document.createElement('div');
-        peel.className = 'page-peel';
-        activeCard.appendChild(peel);
-        pagePeelTimeline?.kill();
-        pagePeelTimeline = gsap.timeline({ repeat: -1, repeatDelay: 0.7 })
-            .fromTo(peel, { '--peel': '0px' }, { '--peel': '56px', duration: 0.45, ease: 'power2.out' })
-            .to(peel, { '--peel': '0px', duration: 0.55, ease: 'power2.inOut' }, '+=0.25');
-    }
-}
-function hideNextCue() {
-    if (!nextCue) return;
-    nextCue.classList.remove('is-visible', 'is-counting');
-    pagePeelTimeline?.kill();
-    pagePeelTimeline = null;
-    document.querySelectorAll('.page-peel').forEach(el => el.remove());
-}
-// Demo mode: pick the right answer by itself a moment after the options appear.
-function demoAnswer() {
-    if (!NEXT_DEMO) return;
-    const index = currentQuestionIndex;
-    setTimeout(() => {
-        if (index !== currentQuestionIndex || hasAnsweredCurrentQuestion || isFlipping) return;
-        const btns = topContent?.querySelectorAll('.options-container .option-btn');
-        btns?.[questions[index]?.correctIndex ?? 0]?.click();
-    }, 1800);
-}
-
 // ========== AUTO-FLIP TIMER ==========
 let autoFlipTimer = null;
-const AUTO_FLIP_DELAY = NEXT_STYLE === 'current' ? 5000 : NEXT_DELAY;
+// The page turns by itself 3.5 s after the fun fact starts appearing (it used to
+// wait for the fun fact to finish typing, then count 5 s). A tap or drag turns it sooner.
+const AUTO_FLIP_DELAY = 3500;
 
 function startAutoFlipTimer() {
     if (document.hidden || reducedMotion) return;
@@ -1125,7 +1057,6 @@ function stopAutoFlipTimer() {
         progressBar.style.width = '0%';
         gsap.to(progressContainer, { opacity: 0, duration: 0.2 });
     }
-    hideNextCue();
 }
 
 // Utility function to add click scale animation to elements
@@ -1807,7 +1738,6 @@ function animateTopContent() {
     setTimeout(() => {
         enableFlipInteraction(false); // false = don't show hint
     }, 300);
-    demoAnswer();
 }
 
 // Function to update carousel indicator
@@ -2711,9 +2641,8 @@ function showTriviaAndEnableFlip() {
     triviaEl.classList.remove('opacity-0');
     gsap.set(triviaEl, { opacity: 1 }); // Make parent visible
 
-    // New next-card cues: the countdown and tap start with the trivia, not after it.
-    const cueEarly = NEXT_STYLE !== 'current';
-    if (cueEarly) enableFlipInteraction();
+    // The countdown, tap and drag start together with the fun fact, not after it.
+    enableFlipInteraction();
 
     if (triviaText && triviaText.trim()) {
         // Split trivia into words and create staggered animation
@@ -2751,12 +2680,12 @@ function showTriviaAndEnableFlip() {
                 ease: "power2.out",
                 onComplete: () => {
                     // Enable gesture zone only after trivia animation completes
-                    if (!cueEarly) enableFlipInteraction();
+                    // (already enabled above, when the fun fact started)
                 }
             });
         } else {
             // No words to animate, enable immediately
-            if (!cueEarly) enableFlipInteraction();
+            // (already enabled above, when the fun fact started)
         }
     } else {
         // Fallback: simple fade-in if no text or animation fails
@@ -2765,7 +2694,7 @@ function showTriviaAndEnableFlip() {
             duration: 0.3,
             onComplete: () => {
                 // Enable gesture zone after fade-in completes
-                if (!cueEarly) enableFlipInteraction();
+                // (already enabled above, when the fun fact started)
             }
         });
     }
@@ -3150,18 +3079,14 @@ function startBottomHalfNudge() {
     // Only animate if activeCard exists and we're not in outro state
     if (!activeCard || currentQuestionIndex >= questions.length) return;
 
-    // Create a subtle peep-in animation using rotationX (similar to intro cover)
-    bottomHalfNudgeTimeline = gsap.timeline({ repeat: -1, repeatDelay: 1 });
-    bottomHalfNudgeTimeline.to(activeCard, {
-        rotationX: 12,
-        duration: 0.6,
-        ease: "power2.out"
-    })
-        .to(activeCard, {
-            rotationX: 0,
-            duration: 0.8,
-            ease: "power2.out(1, 0.5)"
-        });
+    // The page hops: its bottom edge jumps up and drops back with a small bounce,
+    // a second smaller hop, then a pause. Says "lift me" more clearly than a slow wobble.
+    bottomHalfNudgeTimeline = gsap.timeline({ repeat: -1, repeatDelay: 1.1, delay: 0.3 });
+    bottomHalfNudgeTimeline
+        .to(activeCard, { rotationX: 26, duration: 0.2, ease: 'power2.out' })
+        .to(activeCard, { rotationX: 0, duration: 0.42, ease: 'bounce.out' })
+        .to(activeCard, { rotationX: 11, duration: 0.15, ease: 'power2.out' }, '+=0.05')
+        .to(activeCard, { rotationX: 0, duration: 0.3, ease: 'bounce.out' });
 }
 
 function stopBottomHalfNudge() {
@@ -3191,7 +3116,7 @@ function vibrateQuestionSection() {
         .to(notepad, { rotation: 0, duration: 0.08, ease: "power2.out" }); // Back to original
 }
 
-function flipPage() {
+function flipPage(fromAngle = 0) {
     if (isFlipping) {
         console.warn('flipPage called while already flipping, ignoring');
         return;
@@ -3241,16 +3166,18 @@ function flipPage() {
         playFlipSound();
     }, 100); // 100ms delay
 
+    // After a drag the page carries on from where the finger let go.
+    const startAngle = Math.max(0, Math.min(179, fromAngle));
     gsap.to(activeCard, {
-        duration: 0.8, // Faster, snappier flip
+        duration: startAngle ? Math.max(0.28, 0.8 * (180 - startAngle) / 180) : 0.8, // Faster, snappier flip
         rotationX: 180,
         // REMOVED: This causes the scaling effect (perspective).
         ease: "power2.out", // Snappier easing
         onUpdate: function () {
             // Darken as it flips (simulating shadow)
-            const progress = this.progress();
-            // Peak darkness at 50% (0.5)
-            const opacity = Math.sin(progress * Math.PI) * 0.3;
+            const angle = Number(gsap.getProperty(activeCard, 'rotationX')) || 0;
+            // Peak darkness halfway through the turn
+            const opacity = Math.sin(angle / 180 * Math.PI) * 0.3;
             if (overlay) overlay.style.opacity = opacity;
         },
         onComplete: () => {
@@ -4046,35 +3973,38 @@ function enableFlipInteraction(showHint = true) {
     if (gestureZone._onTouchEndHandler) {
         gestureZone.removeEventListener('touchend', gestureZone._onTouchEndHandler);
     }
+    if (gestureZone._dragHandlers) {
+        const [down, move, up] = gestureZone._dragHandlers;
+        gestureZone.removeEventListener('pointerdown', down);
+        gestureZone.removeEventListener('pointermove', move);
+        gestureZone.removeEventListener('pointerup', up);
+        gestureZone.removeEventListener('pointercancel', up);
+        gestureZone._dragHandlers = null;
+    }
 
     // Check if we're on outro state
     const isOutroState = currentQuestionIndex >= questions.length;
 
     // Only show hint and start nudge if showHint is true (after answering)
     if (showHint) {
-        if (NEXT_STYLE === 'current') gsap.to(swipeHint, { opacity: 1, duration: 0.5 });
+        gsap.to(swipeHint, { opacity: 1, duration: 0.5 });
 
         // Start the bottom half nudge animation to encourage swiping
-        // (the button option keeps it; the peel and tap options have their own cue)
-        if (!isOutroState && (NEXT_STYLE === 'current' || NEXT_STYLE === 'button')) {
+        if (!isOutroState) {
             startBottomHalfNudge();
         }
 
         // Start auto-flip timer (only after answering, not on initial question load)
         startAutoFlipTimer();
-        // Show the chosen next-card cue after the timer (starting the timer clears the cue).
-        if (!isOutroState) showNextCue();
     }
 
     // Enable interaction on the zone only after trivia animation completes
     gestureZone.style.pointerEvents = 'auto';
-    gestureZone.style.touchAction = 'auto';
-    // Tap option: once answered, the whole screen under the top bar turns the page.
-    gestureZone.classList.toggle('gesture-zone--full', NEXT_STYLE === 'tap' && showHint);
+    gestureZone.style.touchAction = 'none'; // the page follows the finger; the browser must not scroll
 
     // Click Handler - check outro state dynamically
     const onClick = () => {
-        if (gestureZone._swallowClick) { gestureZone._swallowClick = false; return; }
+        if (gestureZone._suppressClick) return; // the end of a drag, not a tap
         const inOutro = currentQuestionIndex >= questions.length;
         if (inOutro) {
             returnToIntro();
@@ -4083,36 +4013,71 @@ function enableFlipInteraction(showHint = true) {
         }
     };
 
-    // Touch Handlers
-    let touchStartY = 0;
-    const onTouchStart = (e) => {
-        touchStartY = e.changedTouches[0].screenY;
+    // Drag: the page follows the finger. The point grabbed stays under the finger
+    // (cos of the page angle = finger distance below the spine / grabbed distance),
+    // so moving up and down lifts and lowers the page. Letting go past ~75°, or with
+    // an upward flick, finishes the turn from there; otherwise the page drops back.
+    let drag = null;
+    const cardAngle = y => {
+        const cos = Math.max(-1, Math.min(1, (y - drag.hinge) / drag.reach));
+        return Math.acos(cos) * 180 / Math.PI;
     };
-    const onTouchEnd = (e) => {
-        const touchEndY = e.changedTouches[0].screenY;
-        const swipeDistance = touchStartY - touchEndY;
-        // Lower threshold and start flip immediately on swipe detection
-        if (NEXT_STYLE === 'tap' && swipeDistance < -50) { // Swipe down over the page goes back
-            const prevAnswered = currentQuestionIndex > 0 && userAnswers[currentQuestionIndex - 1];
-            if (prevAnswered && !isFlipping && currentQuestionIndex < questions.length) {
-                e.preventDefault?.();
-                gestureZone._swallowClick = true;
-                flipPageBack();
-            }
-            return;
+    const onPointerDown = (e) => {
+        if (isFlipping || e.button > 0 || currentQuestionIndex >= questions.length) return;
+        const r = activeCard.getBoundingClientRect();
+        drag = { id: e.pointerId, y0: e.clientY, t0: e.timeStamp, last: e.clientY, lastT: e.timeStamp, vy: 0, moved: false,
+            hinge: r.top, reach: Math.max(e.clientY - r.top, r.height * 0.6), answered: !!(hasAnsweredCurrentQuestion || userAnswers[currentQuestionIndex]) };
+    };
+    const onPointerMove = (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (isFlipping && !drag.moved) { drag = null; return; } // the page already started turning by itself
+        const dy = drag.y0 - e.clientY;
+        if (!drag.moved && Math.abs(dy) < 8) return;
+        if (!drag.moved) {
+            drag.moved = true;
+            if (!drag.answered) return;
+            gestureZone.setPointerCapture?.(e.pointerId);
+            stopBottomHalfNudge();
+            stopAutoFlipTimer();
+            gsap.killTweensOf(activeCard);
+            gsap.set(activeCard, { zIndex: 100 });
         }
-        if (swipeDistance > 30) { // Swipe Up - reduced threshold for faster response
-            const inOutro = currentQuestionIndex >= questions.length;
-            if (inOutro) {
-                returnToIntro();
-            } else {
-                triggerFlip();
-            }
+        if (!drag.answered) return;
+        const dt = Math.max(1, e.timeStamp - drag.lastT);
+        drag.vy = 0.7 * drag.vy + 0.3 * ((drag.last - e.clientY) / dt); // px/ms, positive = upward
+        drag.last = e.clientY; drag.lastT = e.timeStamp;
+        const angle = Math.min(175, cardAngle(e.clientY));
+        gsap.set(activeCard, { rotationX: angle });
+        const overlay = activeCard.querySelector('.lighting-overlay');
+        if (overlay) overlay.style.opacity = Math.sin(angle / 180 * Math.PI) * 0.3;
+    };
+    const onPointerUp = (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const d = drag; drag = null;
+        if (!d.moved) return; // a plain tap: the click handler turns the page
+        gestureZone._suppressClick = true;
+        setTimeout(() => { gestureZone._suppressClick = false; }, 350);
+        if (!d.answered) { if (d.y0 - e.clientY > 30) vibrateQuestionSection(); return; }
+        const angle = Number(gsap.getProperty(activeCard, 'rotationX')) || 0;
+        if (angle > 75 || (d.vy > 0.45 && angle > 12)) {
+            triggerFlip(angle);
+        } else {
+            // Drop back onto the stack, then invite again with a fresh countdown.
+            const overlay = activeCard.querySelector('.lighting-overlay');
+            gsap.to(activeCard, {
+                rotationX: 0, duration: 0.5, ease: 'back.out(2)',
+                onUpdate: () => { if (overlay) overlay.style.opacity = Math.sin((Number(gsap.getProperty(activeCard, 'rotationX')) || 0) / 180 * Math.PI) * 0.3; },
+                onComplete: () => {
+                    gsap.set(activeCard, { zIndex: 3 });
+                    if (overlay) overlay.style.opacity = 0;
+                    if (!isFlipping && currentQuestionIndex < questions.length) { startBottomHalfNudge(); startAutoFlipTimer(); }
+                }
+            });
         }
     };
 
     // Trigger Flip and Cleanup
-    const triggerFlip = () => {
+    const triggerFlip = (fromAngle = 0) => {
         const inOutro = currentQuestionIndex >= questions.length;
 
         // Check if user has answered the current question
@@ -4131,25 +4096,31 @@ function enableFlipInteraction(showHint = true) {
         stopAutoFlipTimer();
 
         gestureZone.removeEventListener('click', onClick);
-        gestureZone.removeEventListener('touchstart', onTouchStart);
-        gestureZone.removeEventListener('touchend', onTouchEnd);
+        gestureZone.removeEventListener('pointerdown', onPointerDown);
+        gestureZone.removeEventListener('pointermove', onPointerMove);
+        gestureZone.removeEventListener('pointerup', onPointerUp);
+        gestureZone.removeEventListener('pointercancel', onPointerUp);
+        gestureZone._dragHandlers = null;
 
         // Disable interaction immediately
         gestureZone.style.pointerEvents = 'none';
 
         // Hide hint instantly and start flip immediately - no delay
         gsap.set(swipeHint, { opacity: 0 });
-        flipPage(); // Start flip immediately
+        flipPage(fromAngle); // Start flip immediately (from the dragged angle, if any)
     };
 
     // Store handlers on the element so we can clean them up next time
     gestureZone._onClickHandler = onClick;
-    gestureZone._onTouchStartHandler = onTouchStart;
-    gestureZone._onTouchEndHandler = onTouchEnd;
+    gestureZone._onTouchStartHandler = null;
+    gestureZone._onTouchEndHandler = null;
+    gestureZone._dragHandlers = [onPointerDown, onPointerMove, onPointerUp];
 
     gestureZone.addEventListener('click', onClick);
-    gestureZone.addEventListener('touchstart', onTouchStart, { passive: true });
-    gestureZone.addEventListener('touchend', onTouchEnd, { passive: true });
+    gestureZone.addEventListener('pointerdown', onPointerDown);
+    gestureZone.addEventListener('pointermove', onPointerMove);
+    gestureZone.addEventListener('pointerup', onPointerUp);
+    gestureZone.addEventListener('pointercancel', onPointerUp);
 }
 
 // ========== CONFETTI ANIMATION ==========
