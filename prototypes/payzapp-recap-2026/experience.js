@@ -1,4 +1,9 @@
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// This script's own release tag (experience.html: experience.js?v=…). Art this script
+// adds itself carries it, so a phone holding an older theme.js in its cache can't pair
+// new code with old pictures.
+const APP_VERSION = (document.currentScript && new URL(document.currentScript.src, location.href).searchParams.get('v')) || '';
+const appVersioned = url => (APP_VERSION ? `${url}?v=${APP_VERSION}` : url);
 const requestedScene = new URLSearchParams(window.location.search).get('scene');
 const recapScene = ['intro', 'quiz', 'power', 'inactive', 'summary'].includes(requestedScene) ? requestedScene : 'intro';
 if (reducedMotion) gsap.globalTimeline.timeScale(20);
@@ -2187,7 +2192,7 @@ function buildStreakStage(placeholder) {
     // First domino last, so it lies on top of the one it leans on.
     STREAK.pivots.map((x, i) => i).reverse().forEach(i => {
         const domino = document.createElement('img');
-        domino.src = RecapTheme.versioned(`assets/themes/pixel/streak/domino-${i + 1}.png`);
+        domino.src = appVersioned(`assets/themes/pixel/streak/domino-${i + 1}.png`);
         domino.className = 'streak-domino';
         domino.dataset.i = i;
         domino.alt = '';
@@ -2201,6 +2206,9 @@ function buildStreakStage(placeholder) {
         gsap.set(sparkle, { opacity: 0, scale: 0 });
         stage.appendChild(sparkle);
     });
+    // The scene without any painted dominoes, set here rather than left to theme.js, so a
+    // stale cached copy of the old scene (three dominoes painted in) can never show behind.
+    placeholder.style.backgroundImage = `url("${appVersioned('assets/themes/pixel/px/illustration4.png')}")`;
     // The scene is a cover-fitted background (centre top); lay the stage exactly over it.
     const fit = () => {
         const pw = placeholder.clientWidth, ph = placeholder.clientHeight;
