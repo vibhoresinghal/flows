@@ -3079,14 +3079,15 @@ function startBottomHalfNudge() {
     // Only animate if activeCard exists and we're not in outro state
     if (!activeCard || currentQuestionIndex >= questions.length) return;
 
-    // The page hops: its bottom edge jumps up and drops back with a small bounce,
-    // a second smaller hop, then a pause. Says "lift me" more clearly than a slow wobble.
-    bottomHalfNudgeTimeline = gsap.timeline({ repeat: -1, repeatDelay: 1.1, delay: 0.3 });
+    // The page hops: its bottom edge lifts smoothly, lands, and gives one small,
+    // soft rebound, then rests. No bounce easing: its rapid rebounds read as jitter.
+    // Angles stay at or above 0 so the page never dips into the stack beneath it.
+    bottomHalfNudgeTimeline = gsap.timeline({ repeat: -1, repeatDelay: 1.6, delay: 0.4 });
     bottomHalfNudgeTimeline
-        .to(activeCard, { rotationX: 26, duration: 0.2, ease: 'power2.out' })
-        .to(activeCard, { rotationX: 0, duration: 0.42, ease: 'bounce.out' })
-        .to(activeCard, { rotationX: 11, duration: 0.15, ease: 'power2.out' }, '+=0.05')
-        .to(activeCard, { rotationX: 0, duration: 0.3, ease: 'bounce.out' });
+        .to(activeCard, { rotationX: 18, duration: 0.42, ease: 'power2.out' })
+        .to(activeCard, { rotationX: 0, duration: 0.38, ease: 'power2.in' })
+        .to(activeCard, { rotationX: 4, duration: 0.2, ease: 'sine.out' })
+        .to(activeCard, { rotationX: 0, duration: 0.26, ease: 'sine.inOut' });
 }
 
 function stopBottomHalfNudge() {
@@ -3126,8 +3127,12 @@ function flipPage(fromAngle = 0) {
         return;
     }
 
-    // Stop the bottom half nudge animation when flip starts
+    // Stop the bottom half nudge animation when flip starts, but turn the page from
+    // the angle it is at (mid-hop, or where a drag let go) instead of snapping it flat.
+    const currentAngle = Number(gsap.getProperty(activeCard, 'rotationX')) || 0;
     stopBottomHalfNudge();
+    if (!fromAngle && currentAngle > 0) fromAngle = currentAngle;
+    gsap.set(activeCard, { rotationX: Math.max(0, Math.min(179, fromAngle)) });
 
     // Stop auto-flip timer
     stopAutoFlipTimer();
@@ -4013,20 +4018,22 @@ function enableFlipInteraction(showHint = true) {
         }
     };
 
-    // Drag: the page follows the finger. The point grabbed stays under the finger
-    // (cos of the page angle = finger distance below the spine / grabbed distance),
-    // so moving up and down lifts and lowers the page. Letting go past ~75°, or with
-    // an upward flick, finishes the turn from there; otherwise the page drops back.
+    // Drag: the page follows the finger. The angle is linear in how far the finger
+    // has travelled (the grabbed point's full journey over the spine and down the
+    // other side is 2 × its distance from the spine = 180°), so the page moves at
+    // the same rate as the finger the whole way. Each move eases toward that angle
+    // over ~0.14 s (gsap.quickTo), which irons out finger noise and uneven touch
+    // events without feeling laggy. Letting go past ~60°, or with an upward flick,
+    // finishes the turn from there; otherwise the page settles back flat.
     let drag = null;
-    const cardAngle = y => {
-        const cos = Math.max(-1, Math.min(1, (y - drag.hinge) / drag.reach));
-        return Math.acos(cos) * 180 / Math.PI;
-    };
+    const shadeFor = angle => Math.sin(Math.max(0, angle) / 180 * Math.PI) * 0.3;
+    const cardAngle = y => Math.max(0, Math.min(175, drag.base + (drag.y0 - y) / (2 * drag.reach) * 180));
     const onPointerDown = (e) => {
         if (isFlipping || e.button > 0 || currentQuestionIndex >= questions.length) return;
         const r = activeCard.getBoundingClientRect();
         drag = { id: e.pointerId, y0: e.clientY, t0: e.timeStamp, last: e.clientY, lastT: e.timeStamp, vy: 0, moved: false,
-            hinge: r.top, reach: Math.max(e.clientY - r.top, r.height * 0.6), answered: !!(hasAnsweredCurrentQuestion || userAnswers[currentQuestionIndex]) };
+            reach: Math.max(e.clientY - r.top, r.height * 0.6), base: 0, answered: !!(hasAnsweredCurrentQuestion || userAnswers[currentQuestionIndex]) };
+        bottomHalfNudgeTimeline?.pause(); // hold the hop still under the finger
     };
     const onPointerMove = (e) => {
         if (!drag || e.pointerId !== drag.id) return;
@@ -4037,36 +4044,44 @@ function enableFlipInteraction(showHint = true) {
             drag.moved = true;
             if (!drag.answered) return;
             gestureZone.setPointerCapture?.(e.pointerId);
-            stopBottomHalfNudge();
+            // Take the page from wherever the hop left it, without snapping it flat.
+            drag.base = Number(gsap.getProperty(activeCard, 'rotationX')) || 0;
+            bottomHalfNudgeTimeline?.kill();
+            bottomHalfNudgeTimeline = null;
             stopAutoFlipTimer();
             gsap.killTweensOf(activeCard);
             gsap.set(activeCard, { zIndex: 100 });
+            const card = activeCard, overlay = card.querySelector('.lighting-overlay');
+            drag.follow = gsap.quickTo(card, 'rotationX', {
+                duration: 0.14, ease: 'power2.out',
+                onUpdate: () => { if (overlay) overlay.style.opacity = shadeFor(Number(gsap.getProperty(card, 'rotationX')) || 0); }
+            });
+            drag.y0 = e.clientY; // start from where the drag was recognised, so the page doesn't jump
         }
         if (!drag.answered) return;
         const dt = Math.max(1, e.timeStamp - drag.lastT);
         drag.vy = 0.7 * drag.vy + 0.3 * ((drag.last - e.clientY) / dt); // px/ms, positive = upward
         drag.last = e.clientY; drag.lastT = e.timeStamp;
-        const angle = Math.min(175, cardAngle(e.clientY));
-        gsap.set(activeCard, { rotationX: angle });
-        const overlay = activeCard.querySelector('.lighting-overlay');
-        if (overlay) overlay.style.opacity = Math.sin(angle / 180 * Math.PI) * 0.3;
+        drag.target = cardAngle(e.clientY);
+        drag.follow(drag.target);
     };
     const onPointerUp = (e) => {
         if (!drag || e.pointerId !== drag.id) return;
         const d = drag; drag = null;
-        if (!d.moved) return; // a plain tap: the click handler turns the page
+        if (!d.moved) { bottomHalfNudgeTimeline?.resume(); return; } // a plain tap: the click handler turns the page
         gestureZone._suppressClick = true;
         setTimeout(() => { gestureZone._suppressClick = false; }, 350);
         if (!d.answered) { if (d.y0 - e.clientY > 30) vibrateQuestionSection(); return; }
+        gsap.killTweensOf(activeCard, 'rotationX'); // stop following; take over from the current angle
         const angle = Number(gsap.getProperty(activeCard, 'rotationX')) || 0;
-        if (angle > 75 || (d.vy > 0.45 && angle > 12)) {
+        if (Math.max(angle, d.target || 0) > 60 || (d.vy > 0.4 && angle > 8)) {
             triggerFlip(angle);
         } else {
             // Drop back onto the stack, then invite again with a fresh countdown.
             const overlay = activeCard.querySelector('.lighting-overlay');
             gsap.to(activeCard, {
-                rotationX: 0, duration: 0.5, ease: 'back.out(2)',
-                onUpdate: () => { if (overlay) overlay.style.opacity = Math.sin((Number(gsap.getProperty(activeCard, 'rotationX')) || 0) / 180 * Math.PI) * 0.3; },
+                rotationX: 0, duration: 0.24 + angle / 180 * 0.5, ease: 'power3.out', // no overshoot below flat
+                onUpdate: () => { if (overlay) overlay.style.opacity = shadeFor(Number(gsap.getProperty(activeCard, 'rotationX')) || 0); },
                 onComplete: () => {
                     gsap.set(activeCard, { zIndex: 3 });
                     if (overlay) overlay.style.opacity = 0;

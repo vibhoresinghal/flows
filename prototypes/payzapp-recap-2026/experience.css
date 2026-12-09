@@ -69,3 +69,14 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid #ffbd80
 .top-nav > .flex { gap:var(--nav-gap); }
 #brand-logo img { max-width:min(160px, calc(100vw - 2 * (var(--nav-pad) + 80px + var(--nav-gap) + 8px))); object-fit:contain; }
 @media (max-width:389px) { .top-nav { --nav-pad:12px; --nav-gap:4px; } }
+
+/* "Swipe up for next": the arrow and the words rise together, gently, on the same
+   rhythm (Tailwind's animate-bounce on the arrow alone was abrupt and left the text still). */
+.swipe-hint { animation:swipeHintRise 1.6s cubic-bezier(.45,0,.55,1) infinite; will-change:transform; }
+.swipe-hint .animate-bounce { animation:none; }
+@keyframes swipeHintRise {
+  0%, 100% { transform:translateY(0); }
+  45% { transform:translateY(-8px); }
+  75% { transform:translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) { .swipe-hint { animation:none; } }
