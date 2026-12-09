@@ -5,12 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>2026 Zapp Recap</title>
+    <!-- ?v= on the app files: bump it on every release so phones and in-app browsers
+         fetch the new files instead of a cached copy (GitHub Pages lets them keep files 10 minutes). -->
     <link rel="stylesheet" href="fonts.css">
     <link rel="stylesheet" href="utilities.css">
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="experience.css">
-    <link rel="stylesheet" href="theme.css">
-    <script src="theme.js"></script>
+    <link rel="stylesheet" href="style.css?v=20261209d">
+    <link rel="stylesheet" href="experience.css?v=20261209d">
+    <link rel="stylesheet" href="theme.css?v=20261209d">
+    <script src="theme.js?v=20261209d"></script>
     <script src="vendor/gsap.min.js"></script>
     <script src="vendor/html2canvas.min.js"></script>
 <!--prototype-interaction-guard--><style>/* Prototype surfaces behave like an app; editable fields retain native editing. */
@@ -593,7 +595,7 @@ html body input,html body textarea,html body [contenteditable]:not([contentedita
 
     <script>RecapTheme.apply();</script>
     <script src="profile.js"></script>
-    <script src="experience.js"></script>
+    <script src="experience.js?v=20261209d"></script>
 </body>
 
 </html>

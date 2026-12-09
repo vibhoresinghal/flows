@@ -919,7 +919,7 @@ const replayBtn = document.getElementById('replay-btn');
    scale = clamp(min(widthScale, heightScale), 0.45, 1.15)
      widthScale  = viewport width / 390   (the book keeps 80% of the screen width)
      open book   heightScale = (height − top bar 72 − bottom room) / (640 + 16 stacked pages)
-                 bottom room = 56 when the swipe hint shows (height > 820), else 20
+                 bottom room = 66 for the "Swipe up for next" hint and its rise (every phone)
      closed book heightScale = (height − top padding − 32 gap − cover copy − bottom padding) / 320
    Safe-area insets (notches, gesture bars, app webviews) are added to the top
    and bottom room. Recomputed on every resize and orientation change; the CSS in
@@ -950,7 +950,7 @@ function fitBook() {
     const safe = safeArea();
     const clamp = s => Math.min(BOOK.max, Math.max(BOOK.min, s));
     const widthScale = vw / BOOK.refWidth;
-    const bottomRoom = (vh > 820 ? 56 : 20) + safe.bottom;
+    const bottomRoom = 66 + safe.bottom; // the "Swipe up for next" hint shows on every phone
     const openScale = clamp(Math.min(widthScale, (vh - BOOK.topBar - safe.top - bottomRoom) / (BOOK.open + BOOK.pages)));
     const coverTop = vh <= 620 ? 76 : Math.min(140, Math.max(88, vh * 0.14));
     const coverBottom = Math.max(24, safe.bottom);
