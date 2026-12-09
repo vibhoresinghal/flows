@@ -59,3 +59,13 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid #ffbd80
 @media(max-height:620px) {
   .stage:not(.expanded) { padding-top:76px; }
 }
+
+/* Header fit: the wordmark stays centred and never touches the icons. It is
+   sized for the widest right-hand group (replay + share on the summary), so it
+   keeps one size on every screen: logo ≤ 100vw − 2 × (side padding + two 40px
+   icons + icon gap + 8px clearance), up to its designed 160px. Narrow phones
+   tighten the padding and icon gap first so the logo shrinks as little as possible. */
+.top-nav { --nav-pad:20px; --nav-gap:12px; padding-left:var(--nav-pad); padding-right:var(--nav-pad); }
+.top-nav > .flex { gap:var(--nav-gap); }
+#brand-logo img { max-width:min(160px, calc(100vw - 2 * (var(--nav-pad) + 80px + var(--nav-gap) + 8px))); object-fit:contain; }
+@media (max-width:389px) { .top-nav { --nav-pad:12px; --nav-gap:4px; } }
