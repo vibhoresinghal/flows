@@ -178,9 +178,15 @@ function toTitleCase(str) {
 }
 
 // Helper function to generate wrong option for numbers
-function generateWrongOption(correctValue, isHigher = true) {
-    const multiplier = isHigher ? (1.5 + Math.random()) : (0.3 + Math.random() * 0.4);
-    return Math.round(correctValue * multiplier);
+// A plausible wrong answer above or below the right one. It never exceeds `max` (a higher
+// guess that would goes below instead) and never equals the right answer.
+function generateWrongOption(correctValue, isHigher = true, max = Infinity) {
+    const higher = () => Math.round(correctValue * (1.5 + Math.random()));
+    const lower = () => Math.round(correctValue * (0.3 + Math.random() * 0.4));
+    let wrong = isHigher ? higher() : lower();
+    if (wrong > max) wrong = lower();
+    if (wrong === correctValue) wrong = correctValue + 1 <= max ? correctValue + 1 : correctValue - 1;
+    return wrong;
 }
 
 // Helper function to generate wrong month
@@ -358,8 +364,9 @@ let userTotalSpends = 0;
 let userSegment = 'inactive';
 
 // Calculate cashback percentage
+// Capped at 100: a user can earn more than the advertised maximum (offers outside it).
 function getCashbackPercentage(userCashback) {
-    return Math.round((userCashback / PLATFORM_STATS.maxPotentialCashback) * 100);
+    return Math.min(100, Math.round((userCashback / PLATFORM_STATS.maxPotentialCashback) * 100));
 }
 
 // Build questions from API data with segment-based content
@@ -576,13 +583,17 @@ function buildQuestionsFromData(data) {
             card5.text = "If your cashback was <span class='dm-serif-italic text-[1.45rem]'>chai</span>, how many cups would it be?";
             card5.options = [`${generateWrongOption(chaiCups, false)} cups`, `${chaiCups} cups`];
             card5.correctIndex = 1;
-            card5.trivia = `You grabbed ${cashbackPercentage}% of the cashback PayZapp had to offer. Next year, let's aim for 100%!`;
+            card5.trivia = cashbackPercentage >= 100
+                ? `You grabbed all the cashback PayZapp had to offer. You are a certified Cashback Conqueror!`
+                : `You grabbed ${cashbackPercentage}% of the cashback PayZapp had to offer. Next year, let's aim for 100%!`;
             card5.shareTrivia = `${firstName}'s cashback equals ${chaiCups} cups of chai!`;
         } else {
             card5.text = "If your cashback was <span class='dm-serif-italic text-[1.45rem]'>chai</span>, how many cups would it be?";
             card5.options = [`${generateWrongOption(chaiCups, false)} cups`, `${chaiCups} cups`];
             card5.correctIndex = 1;
-            card5.trivia = `Wow! That's ${cashbackPercentage}% of all available cashback. You are a certified Cashback Conqueror!`;
+            card5.trivia = cashbackPercentage >= 100
+                ? `Wow! That's all the cashback PayZapp had to offer. You are a certified Cashback Conqueror!`
+                : `Wow! That's ${cashbackPercentage}% of all available cashback. You are a certified Cashback Conqueror!`;
             card5.shareTrivia = `${firstName} is a certified Cashback Conqueror with ${chaiCups} cups worth!`;
         }
         questions.push(card5);
@@ -614,9 +625,13 @@ function buildQuestionsFromData(data) {
             card6.shareTrivia = `The legendary PayZapp streak was ${PLATFORM_STATS.highestStreak} days!`;
         } else {
             card6.text = "What was your longest payment <span class='dm-serif-italic text-[1.45rem]'>streak</span> in days?";
-            card6.options = [`${data.streakDays} day${data.streakDays > 1 ? 's' : ''}`, `${generateWrongOption(data.streakDays, true)} days`];
+            card6.options = [`${data.streakDays} day${data.streakDays > 1 ? 's' : ''}`, `${generateWrongOption(data.streakDays, true, 365)} days`];
             card6.correctIndex = 0;
-            card6.trivia = `Impressive! The platform record is a massive ${PLATFORM_STATS.highestStreak}-day streak! Can you beat that in 2027?`;
+            card6.trivia = data.streakDays > PLATFORM_STATS.highestStreak
+                ? `Legendary! You beat the platform record of ${PLATFORM_STATS.highestStreak} days. Can you keep it going in 2027?`
+                : data.streakDays === PLATFORM_STATS.highestStreak
+                    ? `Legendary! You matched the platform record of ${PLATFORM_STATS.highestStreak} days. Can you beat it in 2027?`
+                    : `Impressive! The platform record is a massive ${PLATFORM_STATS.highestStreak}-day streak! Can you beat that in 2027?`;
             card6.shareTrivia = `${firstName} kept a ${data.streakDays}-day PayZapp streak going!`;
         }
         questions.push(card6);
