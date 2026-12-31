@@ -469,3 +469,13 @@
     position: absolute; background: #FFFDF4; /* square: experience.js sets width and height */
     clip-path: polygon(33.4% 0, 66.6% 0, 66.6% 33.4%, 100% 33.4%, 100% 66.6%, 66.6% 66.6%, 66.6% 100%, 33.4% 100%, 33.4% 66.6%, 0 66.6%, 0 33.4%, 33.4% 33.4%);
 }
+
+/* Shown when the phone has no share sheet and the share text was copied instead (in-app package). */
+.share-toast {
+    position: fixed; left: 16px; right: 16px; bottom: 28px; z-index: 10000; margin: 0 auto; max-width: 320px;
+    padding: 12px 16px; border-radius: 14px; text-align: center; pointer-events: none;
+    font-family: var(--font-heading); font-weight: 800; font-size: 14px; line-height: 1.3;
+    background: #FFFFFF; color: #1B0F4A; border: 2px solid #1B0F4A; box-shadow: 0 4px 0 #1B0F4A;
+    opacity: 0; transform: translateY(12px); transition: opacity .25s ease, transform .25s ease;
+}
+.share-toast.show { opacity: 1; transform: translateY(0); }
