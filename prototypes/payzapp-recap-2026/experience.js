@@ -691,6 +691,51 @@ function setChildren(el, ...nodes) {
     el.append(...nodes);
 }
 
+// Long names (a merchant, a payee, the user) must never spill out of a button, a tile
+// or the share picture. Text is measured on a canvas, so it works on hidden and
+// mid-flip pages too. clipText() shortens a string to a width, ending it with "…".
+const measureCanvas = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+function textWidth(str, font, spacing = 0, ctx = measureCanvas) {
+    ctx.font = font;
+    return ctx.measureText(str).width + spacing * [...str].length;
+}
+function clipText(str, font, room, spacing = 0, ctx = measureCanvas) {
+    if (textWidth(str, font, spacing, ctx) <= room) return str;
+    const chars = [...str];
+    while (chars.length > 1 && textWidth(`${chars.join('').trimEnd()}…`, font, spacing, ctx) > room) chars.pop();
+    return `${chars.join('').trimEnd()}…`;
+}
+// Answer buttons keep their height whatever the answer's length, so the second button
+// never slides off the page: a long answer gets smaller type on one line (down to 14px),
+// then two tight lines at 13px, then "…".
+function fitOptionButtons() {
+    document.querySelectorAll('.option-btn:not([data-fit])').forEach(btn => {
+        if (!btn.clientWidth) return; // not laid out yet; the next change tries again
+        const full = btn.textContent;
+        const style = getComputedStyle(btn);
+        const base = parseFloat(style.fontSize);
+        const room = btn.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 30; // 30: the tick shown once answered
+        const font = size => `${style.fontWeight} ${size}px ${style.fontFamily}`;
+        const spacing = size => (parseFloat(style.letterSpacing) || 0) / base * size;
+        let size = base;
+        while (size > 14 && textWidth(full, font(size), spacing(size)) > room) size -= 1;
+        btn.dataset.fit = '1';
+        if (textWidth(full, font(size), spacing(size)) <= room) {
+            btn.style.whiteSpace = 'nowrap';
+            if (size < base) btn.style.fontSize = `${size}px`;
+            return;
+        }
+        const lineBox = parseFloat(style.lineHeight) || base * 1.25;
+        const block = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + lineBox;
+        btn.style.fontSize = '13px';
+        btn.style.lineHeight = '15px';
+        btn.style.paddingTop = btn.style.paddingBottom = `${Math.max(4, (block - 30) / 2)}px`;
+        // Words wrap unevenly, so allow a little less than two full lines.
+        const shown = clipText(full, font(13), room * 1.7, spacing(13));
+        if (shown !== full) { btn.textContent = shown; btn.setAttribute('aria-label', full); }
+    });
+}
+
 // Older webviews lack CSS :has(), so the states theme.css and style.css style are
 // mirrored as classes: .answered (an option is marked correct), .has-summary (the
 // answers summary is on the top page) and .has-outro (the last page's content).
@@ -700,6 +745,7 @@ function syncStateClasses() {
     document.querySelectorAll('.illustration-placeholder').forEach(el => set(el, 'has-outro', !!el.querySelector('.outro-content')));
     const top = document.getElementById('top-content');
     if (top) set(top, 'has-summary', !!top.querySelector('.px-summary'));
+    fitOptionButtons();
 }
 if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
     new MutationObserver(syncStateClasses).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
@@ -864,6 +910,14 @@ function fitSummaryValue(el) {
     while (size > 15 && el.scrollWidth > room) {
         size -= 1;
         el.style.fontSize = `${size}px`;
+    }
+    // Still too long at the smallest size: shorten the words and end with "…".
+    const text = el.querySelector('.px-tile-text');
+    if (!text || el.scrollWidth <= room) return;
+    const chars = [...text.textContent];
+    while (chars.length > 1 && el.scrollWidth > room) {
+        chars.pop();
+        text.textContent = `${chars.join('').trimEnd()}…`;
     }
 }
 
@@ -1843,17 +1897,18 @@ function renderTopContent(qData) {
         // Change body background color for outro state
         tweenPageColor(outroData.backgroundColor);
 
-        // Show replay button in navbar
-        if (replayBtn) {
-            gsap.to(replayBtn, {
+        // Show the replay and share buttons in the navbar. Sharing is offered only here,
+        // on the final page, where there is a whole year to show.
+        [replayBtn, document.getElementById('share-btn')].filter(Boolean).forEach(btn => {
+            gsap.to(btn, {
                 opacity: 1,
                 duration: 0.4,
                 ease: "power2.out",
                 onStart: () => {
-                    replayBtn.style.pointerEvents = 'auto';
+                    btn.style.pointerEvents = 'auto';
                 }
             });
-        }
+        });
 
         // Show landing page and enable scrolling
         const landingPage = document.getElementById('landing-page');
@@ -3821,17 +3876,11 @@ function returnToIntro() {
     });
     document.body.style.backgroundColor = recapColor('#183862');
 
-    // Hide replay button
-    if (replayBtn) {
-        gsap.to(replayBtn, {
-            opacity: 0,
-            duration: 0.3,
-            ease: "power2.out",
-            onComplete: () => {
-                replayBtn.style.pointerEvents = 'none';
-            }
-        });
-    }
+    // Hide the replay and share buttons
+    [replayBtn, document.getElementById('share-btn')].filter(Boolean).forEach(btn => {
+        btn.style.pointerEvents = 'none';
+        gsap.to(btn, { opacity: 0, duration: 0.3, ease: "power2.out" });
+    });
 
     // Reset topContent background image (clear outro-top.png)
     if (topContent) {
@@ -4436,6 +4485,31 @@ async function generateQuestionShareImage() {
     if (dataLabel) dataLabel.textContent = question.shareLabel || '';
     if (triviaText) triviaText.textContent = question.shareTrivia || question.trivia; // Use shareTrivia for third-person
 
+    // Long names: the value and its label each stay on one line (smaller type, then "…"),
+    // and the line under them stays within two lines, so nothing runs into the picture.
+    const fitLine = (el, max, min, spacingEm = 0) => {
+        if (!el) return;
+        const style = getComputedStyle(el);
+        const shown = style.textTransform === 'uppercase' ? el.textContent.toUpperCase() : el.textContent;
+        const font = size => `${style.fontWeight} ${size}px ${style.fontFamily}`;
+        let size = max;
+        while (size > min && textWidth(shown, font(size), spacingEm * size) > 304) size -= 1;
+        el.style.fontSize = `${size}px`;
+        el.style.whiteSpace = 'nowrap';
+        const clipped = clipText(shown, font(size), 304, spacingEm * size);
+        if (clipped !== shown) el.textContent = clipped;
+    };
+    fitLine(dataValue, 32, 20);
+    fitLine(dataLabel, 14.4, 10, 0.08);
+    if (triviaText) {
+        let size = 17.6;
+        triviaText.style.fontSize = `${size}px`;
+        while (size > 13 && triviaText.offsetHeight > size * 1.4 * 2 + 2) {
+            size -= 0.8;
+            triviaText.style.fontSize = `${size}px`;
+        }
+    }
+
     // Show product/vehicle image for Card 1 (if shareProductImage exists)
     if (productImage) {
         if (question.shareProductImage) {
@@ -4584,18 +4658,28 @@ async function generateSummaryShareImage() {
     text('EVERY ANSWER, ALL CORRECT', W / 2, 112, { size: 10.5, color: 'rgba(27,15,74,.55)', align: 'center', spacing: 1 });
 
     // Title with the lime "rewound" pill.
-    const lead = `${userFirstName ? `${userFirstName}'s` : 'Your'} 2026, `;
-    const leadW = measure(lead, 800, 24), word = 'rewound', wordW = measure(word, 800, 24);
-    const pillPadX = 7, total = leadW + wordW + pillPadX * 2;
+    // A long first name gets smaller type (down to 16px), then "…", so the line stays on the page.
+    const word = 'rewound', titleRoom = PW - 28;
+    const titleWidth = (lead, size) => measure(lead, 800, size) + measure(word, 800, size) + size * 0.6;
+    let titleSize = 24;
+    let lead = `${userFirstName ? `${userFirstName}'s` : 'Your'} 2026, `;
+    while (titleSize > 16 && titleWidth(lead, titleSize) > titleRoom) titleSize -= 1;
+    for (let name = [...(userFirstName || '')]; name.length > 1 && titleWidth(lead, titleSize) > titleRoom;) {
+        name.pop();
+        lead = `${name.join('')}…'s 2026, `;
+    }
+    const k = titleSize / 24;
+    const leadW = measure(lead, 800, titleSize), wordW = measure(word, 800, titleSize);
+    const pillPadX = 7 * k, total = leadW + wordW + pillPadX * 2;
     let tx = (W - total) / 2;
     const ty = 144;
-    text(lead, tx, ty, { size: 24 });
+    text(lead, tx, ty, { size: titleSize });
     const px0 = tx + leadW;
     ctx.fillStyle = '#A6D61F';
-    ctx.beginPath(); roundRect(px0, ty - 22 + 2, wordW + pillPadX * 2, 30, 8); ctx.fill();
+    ctx.beginPath(); roundRect(px0, ty - 22 * k + 2, wordW + pillPadX * 2, 30 * k, 8 * k); ctx.fill();
     ctx.fillStyle = '#CDF34B';
-    ctx.beginPath(); roundRect(px0, ty - 22, wordW + pillPadX * 2, 30, 8); ctx.fill();
-    text(word, px0 + pillPadX, ty, { size: 24 });
+    ctx.beginPath(); roundRect(px0, ty - 22 * k, wordW + pillPadX * 2, 30 * k, 8 * k); ctx.fill();
+    text(word, px0 + pillPadX, ty, { size: titleSize });
 
     // Bento.
     const tiles = summaryTiles();
@@ -4622,8 +4706,9 @@ async function generateSummaryShareImage() {
         const iconSize = Math.round(size * (hero ? 0.68 : 0.82));
         const baseline = y + (hero ? 76 : h - 18);
         drawIcon(t.icon, x + 13, baseline - size * 0.72 + (size * 0.72 - iconSize) / 2, iconSize);
-        text(t.value, x + 13 + iconSize + iconGap, baseline, { size, spacing: -size * 0.03 });
-        if (t.note) text(t.note, x + 13, y + h - 15, { weight: 700, size: 12, color: 'rgba(27,15,74,.72)' });
+        const value = clipText(t.value, font(800, size), room - iconSize - iconGap, 0, ctx);
+        text(value, x + 13 + iconSize + iconGap, baseline, { size, spacing: -size * 0.03 });
+        if (t.note) text(clipText(t.note, font(700, 12), room, 0, ctx), x + 13, y + h - 15, { weight: 700, size: 12, color: 'rgba(27,15,74,.72)' });
     };
     let y = 168;
     if (tiles.length) { drawTile(tiles[0], pad, y, W - pad * 2, 114, true); y += 114 + gap + 3; }
@@ -4835,7 +4920,7 @@ async function handleShare(event) {
         if (shareBtn && shareIcon) {
             shareIcon.textContent = 'share';
             shareIcon.classList.remove('animate-spin');
-            shareBtn.style.pointerEvents = '';
+            shareBtn.style.pointerEvents = isInOutroState() ? 'auto' : 'none';
         }
         // Revert outro button
         if (clickedButton && outroShareText && outroShareLoader) {

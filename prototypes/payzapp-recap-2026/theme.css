@@ -422,10 +422,14 @@
 [data-theme="pixel"] .px-viz-months { align-items: end; }
 [data-theme="pixel"] .px-viz-months i.on { background: var(--px-ink); height: 12px; }
 /* Streak: one block per day on the right of the wide tile. */
-[data-theme="pixel"] .px-tile.px-tile--streak { padding-right: 150px; }
-[data-theme="pixel"] .px-viz-streak {
+/* Only a full-width tile has room for that. In a half-width tile (five answers) the
+   blocks sit under the value as one row of twelve, like the months and cups. */
+[data-theme="pixel"] .px-tile--wide.px-tile--streak { padding-right: 150px; }
+[data-theme="pixel"] .px-viz-streak { grid-template-columns: repeat(12, 7px); margin-top: 1px; }
+[data-theme="pixel"] .px-tile:not(.px-tile--wide) .px-viz-streak i:nth-child(n+13) { display: none; }
+[data-theme="pixel"] .px-tile--wide .px-viz-streak {
     position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
-    grid-template-columns: repeat(14, 7px);
+    grid-template-columns: repeat(14, 7px); margin-top: 0;
 }
 [data-theme="pixel"] .px-viz-streak i { box-shadow: inset 0 -2px 0 rgba(27, 15, 74, .18); }
 

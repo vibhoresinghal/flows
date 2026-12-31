@@ -101,8 +101,9 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid #ffbd80
 .no-flexgap .stage:not(.expanded) .intro-subtitle, .no-flexgap .stage.opening .intro-subtitle { margin-bottom:30px; }
 .no-flexgap #start-btn::after { margin-left:.6rem; }
 .no-flexgap .outro-share-btn > * + * { margin-left:.5rem; }
-.no-flexgap .px-tile > * + *:not(.px-viz-streak) { margin-top:6px; }
-.no-flexgap .px-tile--hero > * + *:not(.px-viz-streak) { margin-top:4px; }
+.no-flexgap .px-tile > * + * { margin-top:6px; }
+.no-flexgap .px-tile--hero > * + * { margin-top:4px; }
+.no-flexgap .px-tile--wide > .px-viz-streak { margin-top:0; }
 .no-flexgap .promo-section > .flex-col > * + * { margin-top:1rem; }
 .no-flexgap .promo-card > * + * { margin-left:1rem; }
 .no-flexgap footer .flex.gap-2 > * + * { margin-left:.5rem; }
