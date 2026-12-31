@@ -685,6 +685,26 @@ function summaryIcon(name) {
     return `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
 }
 
+// Older webviews lack Element.replaceChildren.
+function setChildren(el, ...nodes) {
+    el.textContent = '';
+    el.append(...nodes);
+}
+
+// Older webviews lack CSS :has(), so the states theme.css and style.css style are
+// mirrored as classes: .answered (an option is marked correct), .has-summary (the
+// answers summary is on the top page) and .has-outro (the last page's content).
+function syncStateClasses() {
+    const set = (el, name, on) => { if (el.classList.contains(name) !== on) el.classList.toggle(name, on); };
+    document.querySelectorAll('.options-container').forEach(el => set(el, 'answered', !!el.querySelector('.correct')));
+    document.querySelectorAll('.illustration-placeholder').forEach(el => set(el, 'has-outro', !!el.querySelector('.outro-content')));
+    const top = document.getElementById('top-content');
+    if (top) set(top, 'has-summary', !!top.querySelector('.px-summary'));
+}
+if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
+    new MutationObserver(syncStateClasses).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+}
+
 function summaryTiles() {
     return questions.map(q => {
         const spec = SUMMARY_TILES[q.illustration] || { label: q.shareLabel || '', icon: 'cash' };
@@ -782,6 +802,7 @@ function summaryGrid(tiles, heroFirst, { animate = true } = {}) {
         }
         const viz = summaryViz(t);
         if (viz) tile.appendChild(viz);
+        if (viz && viz.classList.contains('px-viz-streak')) tile.classList.add('px-tile--streak');
         grid.appendChild(tile);
     });
     const delay = heroFirst ? 0.35 : 0.5;
@@ -857,13 +878,14 @@ function fillSummaryTop(container) {
     pill.textContent = 'rewound';
     title.append('Your 2026, ', pill);
     container.className = 'outro-top-content px-summary px-summary--top';
-    container.replaceChildren(kicker, title, summaryGrid(summaryTiles().slice(0, 3), true));
+    setChildren(container, kicker, title, summaryGrid(summaryTiles().slice(0, 3), true));
 }
 
 function fillSummaryBottom(outroTemplateClone) {
     const content = outroTemplateClone.querySelector('.outro-content');
     if (!content) return;
     content.classList.add('px-summary', 'px-summary--bottom');
+    outroTemplateClone.classList.add('px-summary-wrap');
     const message = content.querySelector('.outro-message');
     const tiles = summaryTiles();
     const count = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][tiles.length] || String(tiles.length);
@@ -881,7 +903,7 @@ function setTriviaText(el, qData) {
     const span = document.createElement('span');
     span.className = 'trivia-hl';
     span.textContent = phrase;
-    el.replaceChildren(text.slice(0, at), span, text.slice(at + phrase.length));
+    setChildren(el, text.slice(0, at), span, text.slice(at + phrase.length));
 }
 
 // Default fallback questions (used if API fails)
@@ -2217,7 +2239,8 @@ function buildStreakStage(placeholder) {
     STREAK.sparkles.forEach(([x, y, arm]) => {
         const sparkle = document.createElement('div');
         sparkle.className = 'streak-sparkle';
-        sparkle.style.cssText = `left: ${(x - arm * 1.5) / 208 * 100}%; top: ${(y - arm * 1.5) / 200 * 100}%; width: ${arm * 3 / 208 * 100}%;`;
+        // Width and height both set (the stage is 208:200), since older webviews lack aspect-ratio.
+        sparkle.style.cssText = `left: ${(x - arm * 1.5) / 208 * 100}%; top: ${(y - arm * 1.5) / 200 * 100}%; width: ${arm * 3 / 208 * 100}%; height: ${arm * 3 / 200 * 100}%;`;
         gsap.set(sparkle, { opacity: 0, scale: 0 });
         stage.appendChild(sparkle);
     });
@@ -4527,16 +4550,36 @@ async function generateSummaryShareImage() {
         ctx.drawImage(mark, (W - mw) / 2, 30, mw, mh);
     }
 
+    // Older webviews have no canvas letterSpacing or roundRect, so spaced text is
+    // drawn one character at a time and rounded boxes are built from arcs.
+    const canSpace = 'letterSpacing' in ctx;
+    const spacedWidth = (str, spacing) => [...str].reduce((w, ch) => w + ctx.measureText(ch).width + spacing, 0);
     const text = (str, x, y, { weight = 800, size = 14, color = INK, align = 'left', spacing = 0 } = {}) => {
         ctx.font = font(weight, size);
-        ctx.letterSpacing = `${spacing}px`;
-        ctx.textAlign = align;
         ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = color;
+        if (spacing && !canSpace) {
+            ctx.textAlign = 'left';
+            const width = spacedWidth(str, spacing);
+            let cx = align === 'center' ? x - width / 2 : align === 'right' ? x - width : x;
+            for (const ch of str) { ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + spacing; }
+            return;
+        }
+        if (canSpace) ctx.letterSpacing = `${spacing}px`;
+        ctx.textAlign = align;
         ctx.fillText(str, x, y);
-        ctx.letterSpacing = '0px';
+        if (canSpace) ctx.letterSpacing = '0px';
     };
     const measure = (str, weight, size) => { ctx.font = font(weight, size); return ctx.measureText(str).width; };
+    const roundRect = (x, y, w, h, r) => {
+        if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    };
 
     text('EVERY ANSWER, ALL CORRECT', W / 2, 112, { size: 10.5, color: 'rgba(27,15,74,.55)', align: 'center', spacing: 1 });
 
@@ -4549,9 +4592,9 @@ async function generateSummaryShareImage() {
     text(lead, tx, ty, { size: 24 });
     const px0 = tx + leadW;
     ctx.fillStyle = '#A6D61F';
-    ctx.beginPath(); ctx.roundRect(px0, ty - 22 + 2, wordW + pillPadX * 2, 30, 8); ctx.fill();
+    ctx.beginPath(); roundRect(px0, ty - 22 + 2, wordW + pillPadX * 2, 30, 8); ctx.fill();
     ctx.fillStyle = '#CDF34B';
-    ctx.beginPath(); ctx.roundRect(px0, ty - 22, wordW + pillPadX * 2, 30, 8); ctx.fill();
+    ctx.beginPath(); roundRect(px0, ty - 22, wordW + pillPadX * 2, 30, 8); ctx.fill();
     text(word, px0 + pillPadX, ty, { size: 24 });
 
     // Bento.
@@ -4567,11 +4610,11 @@ async function generateSummaryShareImage() {
     };
     const drawTile = (t, x, y, w, h, hero) => {
         ctx.fillStyle = INK;
-        ctx.beginPath(); ctx.roundRect(x, y + 3, w, h, 12); ctx.fill();
+        ctx.beginPath(); roundRect(x, y + 3, w, h, 12); ctx.fill();
         ctx.fillStyle = SUMMARY_TILE_COLORS[t.icon] || '#F3EEFF';
-        ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
+        ctx.beginPath(); roundRect(x, y, w, h, 12); ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = INK;
-        ctx.beginPath(); ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 11); ctx.stroke();
+        ctx.beginPath(); roundRect(x + 1, y + 1, w - 2, h - 2, 11); ctx.stroke();
         text(t.label.toUpperCase(), x + 13, y + 22, { size: 9.5, color: 'rgba(27,15,74,.62)', spacing: 1 });
         let size = hero ? 46 : 28;
         const iconGap = size * 0.2, room = w - 26;
@@ -4844,6 +4887,8 @@ const goBack = () => {
     else window.location.href = '../../index.html';
 };
 const openDeepLink = () => showRecapDialog('Explore PayZapp', 'This is a design preview. This action would open the relevant screen in the PayZapp app.');
+// "Share your Account" card on the last page. The PayZapp app build fills this in (payzapp-app/recap-2026/build.mjs).
+const UPI_CIRCLE_DEEPLINK = '';
 
 // Start rotating loader messages immediately
 startLoaderMessages();

@@ -955,7 +955,7 @@ body {
     overflow: hidden;
 }
 
-.illustration-placeholder:has(.outro-content) {
+.illustration-placeholder.has-outro {
     background-image: unset;
     background-size: unset;
     background-position: unset;

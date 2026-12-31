@@ -5,14 +5,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>2026 Zapp Recap</title>
+    <script>
+        // Older app webviews ignore gap on flex boxes; experience.css has margins for them under .no-flexgap.
+        (function () {
+            var box = document.createElement('div');
+            box.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';
+            box.appendChild(document.createElement('div'));
+            box.appendChild(document.createElement('div'));
+            document.documentElement.appendChild(box);
+            if (box.scrollHeight !== 1) document.documentElement.className += ' no-flexgap';
+            document.documentElement.removeChild(box);
+        })();
+    </script>
     <!-- ?v= on the app files: bump it on every release so phones and in-app browsers
          fetch the new files instead of a cached copy (GitHub Pages lets them keep files 10 minutes). -->
     <link rel="stylesheet" href="fonts.css">
     <link rel="stylesheet" href="utilities.css">
-    <link rel="stylesheet" href="style.css?v=20261216a">
-    <link rel="stylesheet" href="experience.css?v=20261216a">
-    <link rel="stylesheet" href="theme.css?v=20261216a">
-    <script src="theme.js?v=20261216a"></script>
+    <link rel="stylesheet" href="style.css?v=20261231a">
+    <link rel="stylesheet" href="experience.css?v=20261231a">
+    <link rel="stylesheet" href="theme.css?v=20261231a">
+    <script src="theme.js?v=20261231a"></script>
     <script src="vendor/gsap.min.js"></script>
     <script src="vendor/html2canvas.min.js"></script>
 <!--prototype-interaction-guard--><style>/* Prototype surfaces behave like an app; editable fields retain native editing. */
@@ -465,13 +477,9 @@ html body input,html body textarea,html body [contenteditable]:not([contentedita
                     <img src="assets/feature-6.png" alt="Share Account" class="w-14 mb-3">
                     <h4 class="text-base/5 font-bold text-gray-800">Share your Account</h4>
                     <p class="text-sm text-gray-600 mt-1">UPI Circle - One account, multiple users</p>
-                    <button
-                        class="mt-4 w-full py-2.5 text-sm font-semibold text-gray-800 bg-black/[0.07] border border-black/[0.1] rounded-lg pointer-events-none h-[42px]">
-                        <span class="material-symbols-rounded relative top-[-4px] text-lg mr-[1px]">
-                            schedule
-                        </span>
-                        <span class="relative top-[-8px]">Coming soon</span>
-                    </button>
+                    <button onclick="openDeepLink(UPI_CIRCLE_DEEPLINK)"
+                        class="mt-4 w-full py-2.5 text-sm font-semibold text-gray-800 bg-black/[0.07] border border-black/[0.1] rounded-lg">Learn
+                        more</button>
                 </div>
             </div>
         </section>
@@ -595,7 +603,7 @@ html body input,html body textarea,html body [contenteditable]:not([contentedita
 
     <script>RecapTheme.apply();</script>
     <script src="profile.js"></script>
-    <script src="experience.js?v=20261216a"></script>
+    <script src="experience.js?v=20261231a"></script>
 </body>
 
 </html>

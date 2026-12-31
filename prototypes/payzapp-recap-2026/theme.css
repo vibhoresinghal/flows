@@ -27,7 +27,7 @@
 /* Preview dialogs follow the theme base colour. */
 .recap-dialog { color: var(--blue-dark); }
 .recap-dialog button { background: var(--blue-dark); }
-.recap-dialog::backdrop { background: color-mix(in srgb, var(--blue-dark) 80%, black 20%); opacity: .9; }
+.recap-dialog::backdrop { background: rgba(10, 20, 50, .9); background: color-mix(in srgb, var(--blue-dark) 80%, black 20%); opacity: .9; }
 
 /* ======================================================================
    Pixel-fi: electric violet, lime pops, big pixels behind, small pixels in
@@ -67,7 +67,7 @@
    light behind it. */
 [data-theme="pixel"] .cover-content .logo-area { position: relative; }
 [data-theme="pixel"] .cover-content .logo-area::before {
-    content: ""; position: absolute; left: 50%; top: 56%; width: 120%; aspect-ratio: 1.25;
+    content: ""; position: absolute; left: 50%; top: 56%; width: 120%; height: 0; padding-bottom: 96%; /* 1.25:1; older webviews lack aspect-ratio */
     transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
     background: radial-gradient(closest-side, rgba(255, 255, 255, .3), rgba(255, 255, 255, .1) 55%, transparent);
 }
@@ -127,7 +127,7 @@
 }
 [data-theme="pixel"] .options-container .option-btn.wrong { background: #FF8FCF; color: var(--px-ink); }
 /* Once answered, an untouched option fades back so the result reads clearly. */
-[data-theme="pixel"] .options-container:has(.correct) .option-btn:not(.correct):not(.wrong) { opacity: .55; }
+[data-theme="pixel"] .options-container.answered .option-btn:not(.correct):not(.wrong) { opacity: .55; }
 /* Little pixel "burst" marks by the first answer. */
 [data-theme="pixel"] #top-content .options-container { position: relative; }
 [data-theme="pixel"] #top-content .options-container::before {
@@ -146,10 +146,11 @@
 /* Intro copy: balanced lines, one hard pixel drop shadow, calm subtitle. */
 [data-theme="pixel"] .intro-content-below { gap: .875rem; }
 /* Room between the book's base and the heading before the cover opens. */
-[data-theme="pixel"] .stage:is(:not(.expanded), .opening) > .intro-content-below { padding-top: 22px; gap: 14px; }
+[data-theme="pixel"] .stage:not(.expanded) > .intro-content-below,
+[data-theme="pixel"] .stage.opening > .intro-content-below { padding-top: 22px; gap: 14px; }
 [data-theme="pixel"] .intro-question {
     font-size: 1.75rem; line-height: 1.22; font-weight: 800; letter-spacing: -.012em;
-    text-wrap: balance; max-width: 17ch; margin-inline: auto;
+    text-wrap: balance; max-width: 17ch; margin-left: auto; margin-right: auto;
     text-shadow: 0 2px 0 rgba(27, 15, 74, .7);
 }
 [data-theme="pixel"] .intro-question br { display: none; }
@@ -161,7 +162,7 @@
 }
 [data-theme="pixel"] .intro-subtitle {
     font-size: 1rem; line-height: 1.5; font-weight: 400; letter-spacing: 0;
-    color: rgba(243, 238, 255, .72); opacity: 1; text-wrap: balance; max-width: 30ch; margin-inline: auto;
+    color: rgba(243, 238, 255, .72); opacity: 1; text-wrap: balance; max-width: 30ch; margin-left: auto; margin-right: auto;
 }
 [data-theme="pixel"] #start-btn {
     background: var(--px-lime); color: var(--px-ink) !important;
@@ -252,7 +253,7 @@
    pastel tiles with the theme's ink outline and hard drop. */
 [data-theme="pixel"] .px-summary { width: 100%; text-align: left; }
 [data-theme="pixel"] .px-summary--top { display: flex; flex-direction: column; margin-top: 18px; }
-[data-theme="pixel"] #top-content:has(.px-summary) .carousel-dot:not(.active) { background-color: rgba(255, 255, 255, .45); }
+[data-theme="pixel"] #top-content.has-summary .carousel-dot:not(.active) { background-color: rgba(255, 255, 255, .45); }
 [data-theme="pixel"] .px-summary-kicker {
     font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
     color: rgba(255, 255, 255, .7); text-align: center;
@@ -300,7 +301,7 @@
 [data-theme="pixel"] .px-tile-note { font-size: 12px; line-height: 1.2; font-weight: 700; color: rgba(27, 15, 74, .7); }
 
 /* Bottom page: tiles from the top edge, caption and share button at the bottom. */
-[data-theme="pixel"] .illustration-placeholder > div:has(> .px-summary) { height: 100%; }
+[data-theme="pixel"] .illustration-placeholder > .px-summary-wrap { height: 100%; }
 [data-theme="pixel"] .outro-content.px-summary {
     padding: 8px 20px 22px !important; justify-content: flex-start; align-items: stretch;
 }
@@ -395,17 +396,6 @@
 [data-theme="pixel"] #landing-page .promo-card {
     background: #2A1680 !important; border: 2px solid #A98BFF; box-shadow: 0 4px 0 #120A2E; border-radius: 14px;
 }
-/* "Coming soon": the original nudges its icon and text with fixed offsets inside a
-   fixed-height box; lay them out as one centred row that never wraps. */
-[data-theme="pixel"] #landing-page .feature-card button.pointer-events-none {
-    display: flex; align-items: center; justify-content: center; gap: 5px; height: auto !important;
-    white-space: nowrap; font-size: clamp(11px, 3.4vw, 13px); letter-spacing: -.01em; padding-inline: 4px; gap: 4px;
-}
-[data-theme="pixel"] #landing-page .feature-card button.pointer-events-none span {
-    position: static; top: auto; margin: 0; line-height: 1;
-}
-[data-theme="pixel"] #landing-page .feature-card button.pointer-events-none .material-symbols-rounded { font-size: 14px; }
-
 /* Promo icons: pixel bag and shield in the theme palette instead of the gold originals. */
 [data-theme="pixel"] #landing-page .promo-card img[src$="shopping.svg"] {
     content: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="4" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="5" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="6" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="7" y="0" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="1" width="1" height="1" fill="%231B0F4A"/><rect x="8" y="1" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="2" width="1" height="1" fill="%231B0F4A"/><rect x="8" y="2" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="4" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="5" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="6" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="7" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="8" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="9" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="10" y="3" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="4" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="4" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="4" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="4" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="5" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="5" width="1" height="1" fill="%23FFFFFF"/><rect x="4" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="5" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="5" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="6" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="6" width="1" height="1" fill="%23FFFFFF"/><rect x="4" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="6" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="6" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="7" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="4" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="7" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="7" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="8" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="3" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="4" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="5" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="6" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="7" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="8" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="9" y="8" width="1" height="1" fill="%23CDF34B"/><rect x="10" y="8" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="9" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="3" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="4" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="5" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="6" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="7" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="8" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="9" y="9" width="1" height="1" fill="%23A6D61F"/><rect x="10" y="9" width="1" height="1" fill="%231B0F4A"/><rect x="1" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="2" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="3" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="4" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="5" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="6" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="7" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="8" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="9" y="10" width="1" height="1" fill="%231B0F4A"/><rect x="10" y="10" width="1" height="1" fill="%231B0F4A"/></svg>');
@@ -432,7 +422,7 @@
 [data-theme="pixel"] .px-viz-months { align-items: end; }
 [data-theme="pixel"] .px-viz-months i.on { background: var(--px-ink); height: 12px; }
 /* Streak: one block per day on the right of the wide tile. */
-[data-theme="pixel"] .px-tile:has(.px-viz-streak) { padding-right: 150px; }
+[data-theme="pixel"] .px-tile.px-tile--streak { padding-right: 150px; }
 [data-theme="pixel"] .px-viz-streak {
     position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
     grid-template-columns: repeat(14, 7px);
@@ -454,7 +444,7 @@
 [data-theme="pixel"] .px-bento .px-tile[data-icon="calendar"] { --tile: #CDEFFF; }
 [data-theme="pixel"] .px-bento .px-tile[data-icon="cup"] { --tile: #FFEDA6; }
 [data-theme="pixel"] .px-bento .px-tile.px-tile--hero[data-icon] { --tile: var(--px-lime); box-shadow: 0 3px 0 var(--px-ink), inset 0 3px 0 rgba(255, 255, 255, .45); }
-[data-theme="pixel"] #top-content:has(.px-summary) .carousel-dot:not(.active) { background-color: #B9A3F5; }
+[data-theme="pixel"] #top-content.has-summary .carousel-dot:not(.active) { background-color: #B9A3F5; }
 [data-theme="pixel"] .px-summary-kicker { color: rgba(27, 15, 74, .55); }
 [data-theme="pixel"] .px-summary-title { color: var(--px-ink); text-shadow: none; }
 [data-theme="pixel"] .px-summary-title mark { background: var(--px-lime); box-shadow: inset 0 -.1em 0 var(--px-lime-dark); }
@@ -472,6 +462,6 @@
 .streak-stage { position: absolute; top: 0; pointer-events: none; }
 .streak-domino { position: absolute; top: 53%; width: 12.0192%; height: 25%; transform-origin: 96% 100%; }
 .streak-sparkle {
-    position: absolute; aspect-ratio: 1; background: #FFFDF4;
+    position: absolute; background: #FFFDF4; /* square: experience.js sets width and height */
     clip-path: polygon(33.4% 0, 66.6% 0, 66.6% 33.4%, 100% 33.4%, 100% 66.6%, 66.6% 66.6%, 66.6% 100%, 33.4% 100%, 33.4% 66.6%, 0 66.6%, 0 33.4%, 33.4% 33.4%);
 }
